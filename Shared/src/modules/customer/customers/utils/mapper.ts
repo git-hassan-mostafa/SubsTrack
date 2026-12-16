@@ -18,6 +18,7 @@ export function mapDbCustomerToCustomer(db: DbCustomerWithLines): Customer {
     cancelledAt: db.cancelled_at,
     portalPassword: db.portal_password,
     portalEnabled: db.portal_enabled,
+    assignedUserId: db.assigned_user_id ?? null,
     createdAt: db.created_at,
     updatedAt: db.updated_at,
     customerPlans: (db.customer_plans ?? []).map(

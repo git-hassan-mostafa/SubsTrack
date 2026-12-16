@@ -1,4 +1,5 @@
 import type { SvgIconComponent } from "@mui/icons-material";
+import AssignmentIndOutlined from "@mui/icons-material/AssignmentIndOutlined";
 import BoltOutlined from "@mui/icons-material/BoltOutlined";
 import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
@@ -21,6 +22,7 @@ export const CUSTOMER_ACTION_ICONS: Record<CustomerActionKey, SvgIconComponent> 
   write_off_everything: RemoveCircleOutlineOutlined,
   whatsapp_chat: WhatsApp,
   edit: EditOutlined,
+  assign_staff: AssignmentIndOutlined,
   history: HistoryOutlined,
   deactivate: PauseCircleOutlined,
   reactivate: PlayCircleOutlined,

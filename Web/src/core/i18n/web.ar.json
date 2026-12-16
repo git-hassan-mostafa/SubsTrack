@@ -302,6 +302,8 @@
     "staff_sales": "المبيعات المسجلة",
     "staff_expenses": "المصاريف المسجلة",
     "staff_title": "ما قام به كل شخص",
+    "staff_assigned": "العملاء المسؤول عنهم",
+    "staff_assigned_to_collect": "المتبقي للتحصيل منهم",
     "by_stream": "ما تم الدفع مقابله",
     "by_collector": "من حصّل",
     "by_customer": "العميل",

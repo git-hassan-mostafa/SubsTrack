@@ -11,6 +11,7 @@ import { formatMoney, snapshotCurrency } from "@shared/core/utils/currency";
 import { useAuth } from "@shared/modules/authentication/auth/hooks/useAuth";
 import { planSummary } from "@shared/modules/customer/customer-plans/utils/lineLabel";
 import { useQuickPay } from "@shared/modules/customer/customers/hooks/useQuickPay";
+import { useAssignedStaffLabel } from "@shared/modules/customer/customers/hooks/useAssignedStaffLabel";
 import { owesMoney } from "@shared/modules/customer/customers/utils/customerFlags";
 import {
   customerMenuItems,
@@ -40,10 +41,12 @@ import { toTableActions, type TableAction } from "@/shared/table/tableAction";
 import { useBranchColumn } from "@/shared/table/useBranchColumn";
 import { usePagedTable } from "@/shared/table/usePagedTable";
 import {
+  patchCustomerRows,
   readAllCustomers,
   useCustomersTable,
   type CustomerRow,
 } from "@/state/customersTable";
+import { AssignStaffDialog } from "../components/AssignStaffDialog";
 import { CustomerFiltersBar } from "../components/CustomerFiltersBar";
 import { CustomerFormDialog } from "../components/CustomerFormDialog";
 import { CustomerPills } from "../components/CustomerPills";
@@ -76,6 +79,8 @@ export function CustomersPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loadingOwedFor, setLoadingOwedFor] = useState<string | null>(null);
   const [toCollectOf, setToCollectOf] = useState<Customer | null>(null);
+  const [assigning, setAssigning] = useState<Customer[] | null>(null);
+  const staffLabel = useAssignedStaffLabel();
 
   const announcePaid = (collections: Collection[]) => {
     if (collections.length === 0) return;
@@ -146,6 +151,7 @@ export function CustomersPage() {
       write_off_everything: () => void writeOffOwed(customer),
       whatsapp_chat: () => void openWhatsApp(customer.phoneNumber),
       edit: () => setForm({ customer }),
+      assign_staff: () => setAssigning([customer]),
       history: () => history.open(customer),
       deactivate: () => void adminActions.toggleActive(customer),
       reactivate: () => void adminActions.toggleActive(customer),
@@ -175,6 +181,7 @@ export function CustomersPage() {
         ? () => void quickPay.quickPay(targetOf(one))
         : () => void quickPay.bulkQuickPay(selected.map(targetOf)),
       delete: () => void adminActions.remove(customers),
+      assign_staff: () => setAssigning(customers),
     };
     return [
       ...toTableActions(customerSelectionItems(customers, { isAdmin }), t, {
@@ -216,6 +223,13 @@ export function CustomersPage() {
       renderCell: (params) => isolate(params.value ?? ""),
     },
     ...(branchColumn ? [branchColumn] : []),
+    {
+      field: "assignedStaff",
+      headerName: t("customers.assigned_staff"),
+      flex: 0.8,
+      minWidth: 150,
+      valueGetter: (_value, row) => staffLabel(row.customer.assignedUserId) ?? "",
+    },
     {
       field: "status",
       headerName: t("customers.status_label"),
@@ -292,6 +306,16 @@ export function CustomersPage() {
       {history.dialog}
       {collect.dialog}
       {sale.dialogs}
+      {assigning ? (
+        <AssignStaffDialog
+          customers={assigning}
+          onClose={() => setAssigning(null)}
+          onAssigned={(saved) => {
+            patchCustomerRows(saved);
+            setAssigning(null);
+          }}
+        />
+      ) : null}
       {toCollectOf ? (
         <CustomerToCollectDialog customer={toCollectOf} doors={debts} onClose={() => setToCollectOf(null)} />
       ) : null}

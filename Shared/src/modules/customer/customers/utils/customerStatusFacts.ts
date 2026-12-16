@@ -31,6 +31,7 @@ export type WireCustomer = [
   portalEnabled?: boolean,
   createdAt?: string,
   lastPaidAt?: string | null,
+  assignedUserId?: string | null,
 ];
 
 export type WireBill = [
@@ -139,7 +140,7 @@ export type StatusListLine = StatusLine &
 export type StatusListCustomer = Omit<StatusCustomer, "customerPlans"> &
   Pick<
     Customer,
-    "name" | "phoneNumber" | "address" | "area" | "portalEnabled" | "createdAt"
+    "name" | "phoneNumber" | "address" | "area" | "portalEnabled" | "createdAt" | "assignedUserId"
   > & {
     customerPlans: StatusListLine[];
     lastPaidAt: string | null;
@@ -277,6 +278,7 @@ export function readCustomerStatusFacts(
     portalEnabled = false,
     createdAt = "",
     lastPaidAt = null,
+    assignedUserId = null,
   ] of wire.customers) {
     customers.set(id, {
       id,
@@ -289,6 +291,7 @@ export function readCustomerStatusFacts(
       portalEnabled,
       createdAt,
       lastPaidAt,
+      assignedUserId,
       customerPlans: [],
     });
   }

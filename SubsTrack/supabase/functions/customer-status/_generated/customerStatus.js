@@ -634,7 +634,7 @@ function readCustomerStatusFacts(wire, unpaidRule) {
 	const plans = readPlans(wire.plans ?? []);
 	const planById = new Map(plans.map((p) => [p.id, p]));
 	const customers = new Map();
-	for (const [id, name, phoneNumber, address, area, active, isRegular, portalEnabled = false, createdAt = "", lastPaidAt = null] of wire.customers) customers.set(id, {
+	for (const [id, name, phoneNumber, address, area, active, isRegular, portalEnabled = false, createdAt = "", lastPaidAt = null, assignedUserId = null] of wire.customers) customers.set(id, {
 		id,
 		name,
 		phoneNumber,
@@ -645,6 +645,7 @@ function readCustomerStatusFacts(wire, unpaidRule) {
 		portalEnabled,
 		createdAt,
 		lastPaidAt,
+		assignedUserId,
 		customerPlans: []
 	});
 	const bills = [];
@@ -1015,6 +1016,10 @@ function matchesPlan(customer, planId) {
 	const planIds = (customer.customerPlans ?? []).filter((line) => line.active && line.planId !== null).map((line) => line.planId);
 	return planId.some((p) => p === "none" ? planIds.length === 0 : planIds.includes(p));
 }
+function matchesAssigned(choice, assignedUserId) {
+	if (choice === null || choice === void 0) return true;
+	return choice === "none" ? assignedUserId === null : assignedUserId === choice;
+}
 function matchesLastPaid(lastPaidAt, sinceIso, beforeIso) {
 	if (sinceIso === null && beforeIso === null) return true;
 	if (!lastPaidAt) return false;
@@ -1026,7 +1031,7 @@ function hasPhoneNumber(customer) {
 	return !!customer.phoneNumber?.trim();
 }
 function matchesCustomerFilters(customer, facts, filters) {
-	return matchesActiveFilter(customer.active, filters.status) && matchesPayment(customer, facts.status, filters.payment) && matchesOwes(filters.owes, facts) && matchesPlan(customer, filters.planId) && (filters.unpaidMonths === null || (facts.status?.unpaidMonths ?? 0) >= filters.unpaidMonths) && (filters.type === null || customer.isRegular === (filters.type === "regular")) && matchesYesNo(filters.phone, hasPhoneNumber(customer)) && matchesYesNo(filters.portal, customer.portalEnabled) && matchesLastPaid(facts.lastPaidAt, filters.paidSinceIso, filters.paidBeforeIso);
+	return matchesActiveFilter(customer.active, filters.status) && matchesPayment(customer, facts.status, filters.payment) && matchesOwes(filters.owes, facts) && matchesPlan(customer, filters.planId) && (filters.unpaidMonths === null || (facts.status?.unpaidMonths ?? 0) >= filters.unpaidMonths) && (filters.type === null || customer.isRegular === (filters.type === "regular")) && matchesYesNo(filters.phone, hasPhoneNumber(customer)) && matchesYesNo(filters.portal, customer.portalEnabled) && matchesAssigned(filters.assignedTo, customer.assignedUserId ?? null) && matchesLastPaid(facts.lastPaidAt, filters.paidSinceIso, filters.paidBeforeIso);
 }
 function isOneOf(values, value) {
 	return values.includes(value);
@@ -1045,10 +1050,13 @@ function isPaymentFilterValue(value) {
 function isPlanFilterValue(value) {
 	return Array.isArray(value) && value.every((item) => typeof item === "string" && (item === "none" || ID_PATTERN.test(item)));
 }
+function isAssignedFilterValue(value) {
+	return value === void 0 || value === null || value === "none" || typeof value === "string" && ID_PATTERN.test(value);
+}
 function isCustomerFilterQuery(value) {
 	if (!value || typeof value !== "object") return false;
 	const f = value;
-	return isOneOf(labelKeysOf(STATUS_FILTER_LABEL_KEYS), f.status) && isPaymentFilterValue(f.payment) && isNullOr(labelKeysOf(OWES_FILTER_LABEL_KEYS), f.owes) && isPlanFilterValue(f.planId) && isNullOr(UNPAID_MONTHS_OPTIONS, f.unpaidMonths) && isNullOr(labelKeysOf(TYPE_FILTER_LABEL_KEYS), f.type) && isNullOr(labelKeysOf(PHONE_FILTER_LABEL_KEYS), f.phone) && isNullOr(labelKeysOf(PORTAL_FILTER_LABEL_KEYS), f.portal) && isInstantOrNull(f.paidSinceIso) && isInstantOrNull(f.paidBeforeIso);
+	return isOneOf(labelKeysOf(STATUS_FILTER_LABEL_KEYS), f.status) && isPaymentFilterValue(f.payment) && isNullOr(labelKeysOf(OWES_FILTER_LABEL_KEYS), f.owes) && isPlanFilterValue(f.planId) && isNullOr(UNPAID_MONTHS_OPTIONS, f.unpaidMonths) && isNullOr(labelKeysOf(TYPE_FILTER_LABEL_KEYS), f.type) && isNullOr(labelKeysOf(PHONE_FILTER_LABEL_KEYS), f.phone) && isNullOr(labelKeysOf(PORTAL_FILTER_LABEL_KEYS), f.portal) && isAssignedFilterValue(f.assignedTo) && isInstantOrNull(f.paidSinceIso) && isInstantOrNull(f.paidBeforeIso);
 }
 function isCustomerSort(value) {
 	return isOneOf(labelKeysOf(SORT_LABEL_KEYS), value);

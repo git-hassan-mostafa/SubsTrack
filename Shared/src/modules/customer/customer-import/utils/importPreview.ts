@@ -256,6 +256,7 @@ function buildCustomer(rows: ImportRow[], lookups: ImportLookups, checks: Import
     isRegular: regular ?? true,
     portalEnabled: false,
     portalPassword: null,
+    assignedUserId: null,
   };
   const lines = rows.flatMap((row) => {
     const line = lineOf(row, branchId, lookups);

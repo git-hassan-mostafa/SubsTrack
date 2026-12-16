@@ -19,6 +19,7 @@ export type CreateCustomerPayload = Pick<
   | "cancelled_at"
   | "portal_password"
   | "portal_enabled"
+  | "assigned_user_id"
 >;
 
 export interface ICustomerRepository {
@@ -46,9 +47,11 @@ export interface ICustomerRepository {
         | "is_regular"
         | "portal_password"
         | "portal_enabled"
+        | "assigned_user_id"
       >
     >,
   ): Promise<CustomerWithLines>;
+  assignStaff(ids: string[], userId: string | null): Promise<CustomerWithLines[]>;
   deactivate(id: string): Promise<CustomerWithLines>;
   reactivate(id: string): Promise<CustomerWithLines>;
   countPayments(id: string): Promise<number>;

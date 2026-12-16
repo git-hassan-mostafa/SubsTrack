@@ -17,6 +17,7 @@ import { RemovePlanChoice } from "@/modules/customer/customer-plans/components/R
 import { ServiceLinesEditor } from "@/modules/customer/customer-plans/components/ServiceLinesEditor";
 import { patchCustomerRow } from "@/state/customersTable";
 import { markSalesTableStale } from "@/state/salesTable";
+import { AssignedStaffField } from "./AssignedStaffField";
 import { PortalAccessField } from "./PortalAccessField";
 
 interface CustomerFormDialogProps {
@@ -35,7 +36,7 @@ export function CustomerFormDialog({ customer, onClose, onSaved }: CustomerFormD
   const quotaError = useBillingSlice((s) => s.quotaError);
   const clearQuotaError = useBillingSlice((s) => s.clearQuotaError);
   const portalBaseUrl = useCustomerPortalUrl();
-  const { form, change, lines, dirty, error, clearError, submit } = useCustomerForm(
+  const { form, change, lines, staff, dirty, error, clearError, submit } = useCustomerForm(
     customer,
     removeChoice,
   );
@@ -110,6 +111,11 @@ export function CustomerFormDialog({ customer, onClose, onSaved }: CustomerFormD
           onChange={(branchId) => change({ branchId })}
           nullLabel={t("branches.unassigned")}
           nullable={false}
+        />
+        <AssignedStaffField
+          staff={staff}
+          value={form.assignedUserId}
+          onChange={(assignedUserId) => change({ assignedUserId })}
         />
         <Divider />
         <ServiceLinesEditor drafts={lines} branchId={form.branchId} />

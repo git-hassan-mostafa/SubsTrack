@@ -13,6 +13,7 @@ export type CustomerActionKey =
   | "write_off_everything"
   | "whatsapp_chat"
   | "edit"
+  | "assign_staff"
   | "history"
   | "deactivate"
   | "reactivate"
@@ -44,6 +45,7 @@ const MENU: MenuTable<CustomerActionKey> = {
   },
   whatsapp_chat: { group: "send", labelKey: "invoice.open_whatsapp_chat" },
   edit: { group: "manage", labelKey: "common.edit" },
+  assign_staff: { group: "manage", labelKey: "customers.assign_staff" },
   history: { group: "history", labelKey: "audit.customer_history_action" },
   deactivate: { group: "status", labelKey: "customers.deactivate", destructive: true },
   reactivate: { group: "status", labelKey: "customers.activate" },
@@ -105,7 +107,7 @@ export function customerStatusItems(
   });
 }
 
-// Edit and the active toggle need ONE customer; quick pay runs on many.
+// Edit and the active toggle need ONE customer; quick pay and assign run on many.
 export function customerSelectionItems(
   selected: readonly Customer[],
   viewer: Pick<CustomerMenuViewer, "isAdmin">,
@@ -113,6 +115,7 @@ export function customerSelectionItems(
   if (selected.length === 0) return [];
   const one = selected.length === 1 ? selected[0] : null;
   const keys: CustomerActionKey[] = one ? ["edit", "quick_pay"] : ["quick_pay"];
+  if (viewer.isAdmin) keys.push("assign_staff");
   if (viewer.isAdmin && one) keys.push(one.active ? "deactivate" : "reactivate");
   if (viewer.isAdmin) keys.push("delete");
   return pickMenu(MENU, keys);

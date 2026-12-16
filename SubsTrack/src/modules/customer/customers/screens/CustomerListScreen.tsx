@@ -32,6 +32,7 @@ import {
   type CustomerActionKey,
 } from "@shared/modules/customer/customers/utils/customerMenu";
 import { useCustomerStatusActions } from "@shared/modules/customer/customers/hooks/useCustomerStatusActions";
+import { useAssignedStaffLabel } from "@shared/modules/customer/customers/hooks/useAssignedStaffLabel";
 import { toActionMenuItems, toSelectionActions } from "@/src/shared/lib/menuActions";
 import {
   CUSTOMER_ACTION_ICONS,
@@ -49,6 +50,7 @@ import { useLastPaidStore } from "@shared/modules/customer/customers/state/lastP
 import { CustomerFilterFields } from "../components/CustomerFilterFields";
 import { CustomerHistorySheet } from "../components/CustomerHistorySheet";
 import { CustomerFormSheet } from "../components/CustomerFormSheet";
+import { AssignStaffSheet } from "../components/AssignStaffSheet";
 import { CustomDebtFormSheet } from "@/src/modules/transaction/debts/components/CustomDebtFormSheet";
 import { useCollectSheet } from "@/src/modules/ledger";
 import { useLoadOwed } from "@shared/modules/ledger/hooks/useLoadOwed";
@@ -79,7 +81,9 @@ import { KEYBOARD_SAFE_LIST } from "@/src/shared/lib/keyboardSafeList";
 export function CustomerListScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const currentUserId = user?.id ?? null;
+  const staffLabel = useAssignedStaffLabel();
   const customers = useCustomerSlice((s) => s.items);
   const activeCount = useCustomerSlice((s) => s.activeCount);
   const loading = useCustomerSlice((s) => s.loading);
@@ -120,6 +124,7 @@ export function CustomerListScreen() {
   const [collectBusyId, setCollectBusyId] = useState<string | null>(null);
   const [saleCustomer, setSaleCustomer] = useState<Customer | null>(null);
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
+  const [assigning, setAssigning] = useState<Customer[] | null>(null);
   const selection = useSelection();
   const {
     active: selectionActive,
@@ -158,7 +163,10 @@ export function CustomerListScreen() {
     clearSelection();
   }
 
-  const filterQuery = useMemo(() => toCustomerFilterQuery(filters), [filters]);
+  const filterQuery = useMemo(
+    () => toCustomerFilterQuery(filters, currentUserId),
+    [filters, currentUserId],
+  );
 
   const applyFilters = useCallback(
     (list: Customer[], statuses: Map<string, CustomerStatus>) =>
@@ -294,6 +302,7 @@ export function CustomerListScreen() {
           customer={item}
           status={status}
           toCollectLabel={toCollectLabel}
+          assignedLabel={staffLabel(item.assignedUserId)}
           onPress={openDetail}
           onMenu={openMenu}
           menuLoading={
@@ -310,6 +319,7 @@ export function CustomerListScreen() {
       customerStatuses,
       owedByCustomer,
       displayCurrency,
+      staffLabel,
       openDetail,
       openMenu,
       quickPay.busyCustomerId,
@@ -340,6 +350,7 @@ export function CustomerListScreen() {
       reactivate: () =>
         one && void customerStatus.toggleActive(one).then(clearSelection),
       delete: () => void runBulkDelete(selected),
+      assign_staff: () => setAssigning(selected),
       quick_pay: () => {
         if (one) {
           void quickPay.quickPay(quickPayTarget(one));
@@ -597,6 +608,13 @@ export function CustomerListScreen() {
         <CustomerHistorySheet
           customer={historyCustomer}
           onDismiss={() => setHistoryCustomer(null)}
+        />
+      )}
+      {assigning && (
+        <AssignStaffSheet
+          customers={assigning}
+          onDismiss={() => setAssigning(null)}
+          onAssigned={clearSelection}
         />
       )}
       {customDebtCustomer && (

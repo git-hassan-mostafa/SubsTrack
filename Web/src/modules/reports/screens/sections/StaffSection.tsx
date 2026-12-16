@@ -8,7 +8,7 @@ import type { GridColDef } from "@mui/x-data-grid";
 import { cashRecords, expenseRecords, saleRecords } from "@shared/modules/reports/utils/reportRecords";
 import { formatKpiValue, money } from "@shared/modules/reports/utils/reportKpis";
 import { staffAnalysis, type StaffRow } from "@shared/modules/reports/utils/staffView";
-import type { MoneyReport, SalesReport } from "@shared/modules/reports/utils/types";
+import type { CustomersReport, MoneyReport, OwedReport, SalesReport } from "@shared/modules/reports/utils/types";
 import type { CsvTable } from "@shared/shared/lib/csv";
 import { useDisplayCurrency } from "@shared/state/hooks/useDisplayCurrency";
 import { CsvButton } from "@/shared/components/CsvButton";
@@ -31,14 +31,19 @@ function firstKind(row: StaffRow): StaffRecords {
 interface StaffSectionProps {
   money: MoneyReport;
   sales: SalesReport;
+  customers: CustomersReport;
+  owed: OwedReport;
 }
 
-// One row per person: the cash they took, the sales they rang up, the spending they wrote down.
-export function StaffSection({ money: moneyReport, sales }: StaffSectionProps) {
+// One row per person: cash, sales, spending, and the customers they look after.
+export function StaffSection({ money: moneyReport, sales, customers, owed }: StaffSectionProps) {
   const { t } = useTranslation();
   const display = useDisplayCurrency();
   const [drill, setDrill] = useState<RecordsDrill | null>(null);
-  const analysis = useMemo(() => staffAnalysis(moneyReport, sales), [moneyReport, sales]);
+  const analysis = useMemo(
+    () => staffAnalysis(moneyReport, sales, { customers: customers.customers, owed: owed.customers }),
+    [moneyReport, sales, customers, owed],
+  );
   const { label, fileName } = useSectionTools("staff", "month");
   const fmt = useCallback((usd: number) => formatKpiValue(money(usd), display), [display]);
   const person = useCallback((row: StaffRow) => label("collector", row.id), [label]);
@@ -85,7 +90,7 @@ export function StaffSection({ money: moneyReport, sales }: StaffSectionProps) {
   );
 
   const moneyColumn = (
-    field: "collectedUsd" | "soldUsd" | "spentUsd",
+    field: "collectedUsd" | "soldUsd" | "spentUsd" | "assignedToCollectUsd",
     header: string,
   ): GridColDef<StaffRow> => ({
     field,
@@ -113,6 +118,8 @@ export function StaffSection({ money: moneyReport, sales }: StaffSectionProps) {
     { field: "salesCount", headerName: t("reports.sales_count"), width: 110 },
     moneyColumn("soldUsd", t("reports.sold_value")),
     moneyColumn("spentUsd", t("web.reports.staff_expenses")),
+    { field: "assignedCustomers", headerName: t("web.reports.staff_assigned"), width: 150 },
+    moneyColumn("assignedToCollectUsd", t("web.reports.staff_assigned_to_collect")),
   ];
 
   const csv = (): CsvTable => ({
@@ -123,6 +130,8 @@ export function StaffSection({ money: moneyReport, sales }: StaffSectionProps) {
       t("reports.sales_count"),
       t("reports.sold_value"),
       t("web.reports.staff_expenses"),
+      t("web.reports.staff_assigned"),
+      t("web.reports.staff_assigned_to_collect"),
     ],
     rows: analysis.rows.map((row) => [
       person(row),
@@ -131,6 +140,8 @@ export function StaffSection({ money: moneyReport, sales }: StaffSectionProps) {
       row.salesCount,
       row.soldUsd.toFixed(2),
       row.spentUsd.toFixed(2),
+      row.assignedCustomers,
+      row.assignedToCollectUsd.toFixed(2),
     ]),
   });
 

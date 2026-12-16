@@ -121,6 +121,8 @@ const DISPLAY: Record<string, AuditValueFormatter> = {
   "*.unit_cost": money("currency_id"),
   "*.custom_price": money("custom_currency_id"),
 
+  "customers.assigned_user_id": idRef("user", { blank: "customers.not_assigned", missing: "audit.deleted_user" }),
+
   "customer_plans.plan_id": idRef("plan"),
 
   "charges.kind": enumLabel(WALLET_SOURCE_LABEL_KEY),

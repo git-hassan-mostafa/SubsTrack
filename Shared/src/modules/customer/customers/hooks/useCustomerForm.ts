@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Customer } from "@shared/core/types";
+import type { AppUser, Customer } from "@shared/core/types";
 import { useActiveBranches } from "@shared/modules/admin/branches/hooks/useActiveBranches";
 import { newCustomerBranchId } from "@shared/modules/admin/branches/utils/defaultBranch";
 import { useAuth } from "@shared/modules/authentication/auth/hooks/useAuth";
@@ -9,11 +9,18 @@ import {
   type LineDrafts,
 } from "@shared/modules/customer/customer-plans/hooks/useLineDrafts";
 import type { CustomerInput } from "@shared/modules/customer/customers/services/CustomerService";
+import {
+  assignableStaff,
+  assignedStaffOf,
+  canAssignStaff,
+  type AssignedStaff,
+} from "@shared/modules/customer/customers/utils/assignedStaff";
 import { useDirtyForm } from "@shared/shared/hooks/useDirtyForm";
 import { useUiPrefStore } from "@shared/shared/lib/uiPrefStore";
 import { useCustomerPlanSlice } from "@shared/state/hooks/useCustomerPlanSlice";
 import { useCustomerSlice } from "@shared/state/hooks/useCustomerSlice";
 import { usePlanSlice } from "@shared/state/hooks/usePlanSlice";
+import { useUserSlice } from "@shared/state/hooks/useUserSlice";
 
 export type CustomerFormFields = {
   name: string;
@@ -26,12 +33,20 @@ export type CustomerFormFields = {
   isRegular: boolean;
   portalEnabled: boolean;
   portalPassword: string;
+  assignedUserId: string | null;
 };
+
+export interface CustomerFormStaff {
+  canAssign: boolean;
+  choices: AppUser[];
+  current: AssignedStaff | null;
+}
 
 export interface CustomerForm {
   form: CustomerFormFields;
   change: (patch: Partial<CustomerFormFields>) => void;
   lines: LineDrafts;
+  staff: CustomerFormStaff;
   dirty: boolean;
   canSubmit: boolean;
   submitting: boolean;
@@ -52,6 +67,37 @@ function fieldsOf(customer: Customer | null, branchId: string | null): CustomerF
     isRegular: customer?.isRegular ?? true,
     portalEnabled: customer?.portalEnabled ?? false,
     portalPassword: customer?.portalPassword ?? "",
+    assignedUserId: customer?.assignedUserId ?? null,
+  };
+}
+
+// Another branch has other staff, so moving the customer drops an admin's pick.
+function pickClearedBy(
+  prev: CustomerFormFields,
+  patch: Partial<CustomerFormFields>,
+  canAssign: boolean,
+): Partial<CustomerFormFields> {
+  const moved = patch.branchId !== undefined && patch.branchId !== prev.branchId;
+  return moved && canAssign ? { assignedUserId: null } : {};
+}
+
+// The stored assignee stays pickable while unchanged, even once inactive.
+function staffOf(
+  users: AppUser[],
+  form: CustomerFormFields,
+  customer: Customer | null,
+  canAssign: boolean,
+): CustomerFormStaff {
+  const choices = assignableStaff(users, form.branchId);
+  const stored = users.find((u) => u.id === customer?.assignedUserId);
+  const keepStored =
+    stored !== undefined &&
+    stored.id === form.assignedUserId &&
+    !choices.some((u) => u.id === stored.id);
+  return {
+    canAssign,
+    choices: keepStored ? [...choices, stored] : choices,
+    current: assignedStaffOf(users, form.assignedUserId),
   };
 }
 
@@ -67,6 +113,7 @@ function inputOf(form: CustomerFormFields): CustomerInput {
     isRegular: form.isRegular,
     portalEnabled: form.portalEnabled,
     portalPassword: form.portalPassword || null,
+    assignedUserId: form.assignedUserId,
   };
 }
 
@@ -86,6 +133,8 @@ export function useCustomerForm(
   const planError = useCustomerPlanSlice((s) => s.error);
   const clearPlanError = useCustomerPlanSlice((s) => s.clearError);
   const getPlans = usePlanSlice((s) => s.getPlans);
+  const users = useUserSlice((s) => s.items);
+  const getUsers = useUserSlice((s) => s.getUsers);
   const [form, setForm] = useState<CustomerFormFields>(() =>
     fieldsOf(
       customer,
@@ -94,6 +143,7 @@ export function useCustomerForm(
   );
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<Customer | null>(null);
+  const canAssign = canAssignStaff(user?.role);
   const lines = useLineDrafts({ customer, branchId: form.branchId, removeChoice });
   const formDirty = useDirtyForm(form);
 
@@ -101,11 +151,12 @@ export function useCustomerForm(
     clearCustomerError();
     clearPlanError();
     void getPlans();
+    void getUsers();
     return () => {
       clearCustomerError();
       clearPlanError();
     };
-  }, [clearCustomerError, clearPlanError, getPlans]);
+  }, [clearCustomerError, clearPlanError, getPlans, getUsers]);
 
   const clearError = () => {
     clearCustomerError();
@@ -113,7 +164,7 @@ export function useCustomerForm(
   };
 
   const change = (patch: Partial<CustomerFormFields>) => {
-    setForm((prev) => ({ ...prev, ...patch }));
+    setForm((prev) => ({ ...prev, ...patch, ...pickClearedBy(prev, patch, canAssign) }));
     if (customerError || planError) clearError();
   };
 
@@ -124,7 +175,7 @@ export function useCustomerForm(
       const drafted = lines.result();
       const target = customer ?? created;
       const saved = target
-        ? await updateCustomer(target.id, inputOf(form))
+        ? await updateCustomer(target, inputOf(form))
         : await createCustomer(inputOf(form), user.tenantId, drafted.lines.length);
       if (!saved) return null;
       if (!target) setCreated(saved);
@@ -141,10 +192,13 @@ export function useCustomerForm(
     }
   };
 
+  const staff = staffOf(users, form, customer, canAssign);
+
   return {
     form,
     change,
     lines,
+    staff,
     dirty: formDirty || lines.dirty,
     canSubmit: form.name.trim() !== "" && form.branchId !== null,
     submitting,

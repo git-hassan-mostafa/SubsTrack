@@ -33,6 +33,11 @@ const DEFAULT_CUSTOMER_TABLE_FILTERS: CustomerTableFilters = {
   sort: DEFAULT_CUSTOMER_SORT,
 };
 
+// "Assigned to: me" goes to the server as the signed-in user's id.
+function filterQueryOf(filters: CustomerFilters) {
+  return toCustomerFilterQuery(filters, getStore().getState().auth.user?.id ?? null);
+}
+
 function toCustomerRow(row: CustomerStatusListRow): CustomerRow {
   return { ...row, id: row.customer.id, branchId: row.customer.branchId };
 }
@@ -49,7 +54,7 @@ async function readCustomerPage(
   const list = await customerService.getCustomerStatusPage({
     ...window,
     search: query.search,
-    filters: toCustomerFilterQuery(filters),
+    filters: filterQueryOf(filters),
     sort,
     branch: query.branch,
   });
@@ -63,7 +68,7 @@ const customerFits: RowFit<CustomerRow, CustomerTableFilters> = (row, query) => 
   const facts = { ...row, lastPaidAt: null };
   return (
     ownedRowMatchesFilter(row.branchId, query.branch) &&
-    matchesCustomerFilters(row.customer, facts, toCustomerFilterQuery(filters))
+    matchesCustomerFilters(row.customer, facts, filterQueryOf(filters))
   );
 };
 
@@ -124,6 +129,14 @@ export async function patchCustomerRow(customerId: string, added = false): Promi
     else table.addRow(row);
   } catch {
     useCustomersTable.getState().markStale();
+  }
+}
+
+// Assigning staff moves no money, so each shown row keeps its status and figures.
+export function patchCustomerRows(customers: readonly Customer[]): void {
+  for (const customer of customers) {
+    const shown = useCustomersTable.getState().rows.find((row) => row.id === customer.id);
+    if (shown) useCustomersTable.getState().patchRow(toCustomerRow({ ...shown, customer }));
   }
 }
 

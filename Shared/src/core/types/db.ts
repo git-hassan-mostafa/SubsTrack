@@ -95,6 +95,7 @@ export interface DbCustomer {
   cancelled_at: string | null;
   portal_password: string | null;
   portal_enabled: boolean;
+  assigned_user_id: string | null;
   created_at: string;
   updated_at: string;
   customer_plans?: DbCustomerPlan[] | null;

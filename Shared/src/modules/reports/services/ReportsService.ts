@@ -21,6 +21,7 @@ import type {
   CustomersReport,
   DebtsReport,
   MoneyReport,
+  OwedReport,
   ReportsFilter,
   SalesReport,
 } from "@shared/modules/reports/utils/types";
@@ -151,6 +152,11 @@ class ReportsService {
       filter.branchFilter,
     );
     return { customers: rows.map(mapDbCustomerToCustomer) };
+  }
+
+  async getOwedReport(filter: ReportsFilter, unpaidRule: UnpaidStartRule): Promise<OwedReport> {
+    const view = await ledgerService.getOwedView(filter.branchFilter, unpaidRule);
+    return { customers: view.customers };
   }
 
   async getSalesReport(filter: ReportsFilter): Promise<SalesReport> {

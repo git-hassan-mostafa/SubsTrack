@@ -149,6 +149,30 @@ export class CustomerRepository
     return this.patch(id, payload, "update");
   }
 
+  async assignStaff(ids: string[], userId: string | null): Promise<CustomerWithLines[]> {
+    if (ids.length === 0) return [];
+    const { data: prior } = await this.db.from("customers").select("*").in("id", ids);
+    const { data, error } = await this.db
+      .from("customers")
+      .update({ assigned_user_id: userId })
+      .in("id", ids)
+      .select(SELECT);
+    if (error) this.handleError(error);
+    const before = new Map(((prior ?? []) as DbCustomer[]).map((c) => [c.id, c]));
+    const updated = (data ?? []) as CustomerWithLines[];
+    for (const customer of updated) {
+      this.audit({
+        table: "customers",
+        recordId: customer.id,
+        action: "update",
+        before: before.get(customer.id) ?? null,
+        after: customer,
+        branchId: customer.branch_id,
+      });
+    }
+    return updated;
+  }
+
   async deactivate(id: string): Promise<CustomerWithLines> {
     return this.patch(
       id,

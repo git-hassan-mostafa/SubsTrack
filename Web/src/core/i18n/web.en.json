@@ -282,6 +282,8 @@
     "staff_sales": "Sales recorded",
     "staff_expenses": "Expenses recorded",
     "staff_title": "What each person did",
+    "staff_assigned": "Assigned customers",
+    "staff_assigned_to_collect": "Still to collect from them",
     "by_stream": "what was paid for",
     "by_collector": "who collected",
     "by_customer": "customer",

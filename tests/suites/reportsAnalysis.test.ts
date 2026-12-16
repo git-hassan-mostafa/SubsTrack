@@ -38,6 +38,7 @@ import {
 } from "@shared/modules/reports/utils/reportSections";
 import { salesAnalysis, unitsOf, linesOf } from "@shared/modules/reports/utils/salesView";
 import { staffAnalysis } from "@shared/modules/reports/utils/staffView";
+import { buildOwedView } from "@shared/modules/ledger/utils/owedView";
 import { bucketOf, defaultGrain, periodBuckets } from "@shared/modules/reports/utils/timeBuckets";
 import type { DebtsReport, MoneyReport } from "@shared/modules/reports/utils/types";
 
@@ -386,6 +387,7 @@ function customer(over: Partial<Customer> = {}): Customer {
     cancelledAt: null,
     portalPassword: null,
     portalEnabled: false,
+    assignedUserId: null,
     createdAt: "2025-06-01T12:00:00.000Z",
     updatedAt: "2025-06-01T12:00:00.000Z",
     customerPlans: [line()],
@@ -533,7 +535,7 @@ describe("TC-RA-27..31 — sales", () => {
   });
 });
 
-describe("TC-RA-32..33 — staff", () => {
+describe("TC-RA-32..33, 41 — staff", () => {
   it("TC-RA-32 one row per person, cash and sales and spending kept apart", () => {
     const v = staffAnalysis(
       { cash: [cash(), cash({ id: "i2", collectionId: "c1", amount: 5 }), cash({ id: "i3", collectionId: "c2", receivedByUserId: "u2" })], expenses: [expense()] },
@@ -548,6 +550,26 @@ describe("TC-RA-32..33 — staff", () => {
     const v = staffAnalysis({ cash: [cash({ receivedByUserId: null })], expenses: [] }, { sales: [] });
     expect(v.rows[0].id).toBe(NO_KEY);
     expect(v.kpis.find((k) => k.key === "people")?.value).toEqual({ kind: "count", value: 0 });
+  });
+
+  it("TC-RA-41 assigned customers and what is still to collect from them use the To collect figure", () => {
+    const owed = buildOwedView([
+      openItem({ customerId: "cu1", kind: "month", balance: 20, isDebt: false }),
+      openItem({ customerId: "cu1", balance: 15 }),
+      openItem({ customerId: "cu2", kind: "month", amount: 30, paid: 10, balance: 20 }),
+      openItem({ customerId: "cu3", kind: "month", balance: 99, isDebt: false }),
+    ]);
+    const v = staffAnalysis({ cash: [], expenses: [] }, { sales: [] }, {
+      customers: [
+        customer({ id: "cu1", assignedUserId: "u9" }),
+        customer({ id: "cu2", assignedUserId: "u9", active: false }),
+        customer({ id: "cu3", assignedUserId: null }),
+        customer({ id: "cu4", assignedUserId: "u9" }),
+      ],
+      owed: owed.customers,
+    });
+    expect(v.rows.find((r) => r.id === "u9")).toMatchObject({ assignedCustomers: 2, assignedToCollectUsd: 55 });
+    expect(v.rows.some((r) => r.id === NO_KEY)).toBe(false);
   });
 });
 

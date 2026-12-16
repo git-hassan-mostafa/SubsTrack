@@ -32,7 +32,8 @@ export interface CustomerSlice {
     tenantId: string,
     addingLines: number,
   ) => Promise<Customer | null>;
-  updateCustomer: (id: string, data: CustomerInput) => Promise<Customer | null>;
+  updateCustomer: (previous: Customer, data: CustomerInput) => Promise<Customer | null>;
+  assignStaff: (customers: Customer[], userId: string | null) => Promise<Customer[] | null>;
   setCustomerLines: (id: string, lines: CustomerPlan[]) => void;
   deactivateCustomer: (customer: Customer) => Promise<Customer | null>;
   reactivateCustomer: (customer: Customer) => Promise<Customer | null>;
@@ -179,9 +180,7 @@ export const createCustomerSlice: StateCreator<
     }
   },
 
-  // Both caps are tenant-wide, so they read billing — this slice's own
-  // activeCount is branch-filtered and would under-count for a branch admin.
-  // The drafted lines are counted here too, before the customer row is written.
+  // Caps are tenant-wide (billing), never this branch-filtered activeCount.
   createCustomer: async (data, tenantId, addingLines) => {
     const branchFilter = resolveBranchFilter(get().auth.user);
     const { limits, active } = get().billing;
@@ -197,6 +196,7 @@ export const createCustomerSlice: StateCreator<
         limits,
         active,
         addingLines,
+        get().auth.user?.role ?? null,
       );
       set((state) => {
         state.customers.items.unshift(customer);
@@ -222,16 +222,48 @@ export const createCustomerSlice: StateCreator<
     }
   },
 
-  updateCustomer: async (id, data) => {
+  updateCustomer: async (previous, data) => {
     set((state) => {
       state.customers.loading = true;
       state.customers.error = null;
     });
     try {
-      const updated = await customerService.updateCustomer(id, data);
+      const updated = await customerService.updateCustomer(
+        previous,
+        data,
+        get().auth.user?.role ?? null,
+      );
       set((state) => {
-        const i = state.customers.items.findIndex((c) => c.id === id);
+        const i = state.customers.items.findIndex((c) => c.id === previous.id);
         if (i !== -1) state.customers.items[i] = updated;
+        state.customers.loading = false;
+      });
+      return updated;
+    } catch (e) {
+      set((state) => {
+        state.customers.error = (e as Error).message;
+        state.customers.loading = false;
+      });
+      return null;
+    }
+  },
+
+  assignStaff: async (customers, userId) => {
+    set((state) => {
+      state.customers.loading = true;
+      state.customers.error = null;
+    });
+    try {
+      const updated = await customerService.assignStaff(
+        customers,
+        userId,
+        get().auth.user?.role ?? null,
+      );
+      set((state) => {
+        for (const customer of updated) {
+          const i = state.customers.items.findIndex((c) => c.id === customer.id);
+          if (i !== -1) state.customers.items[i] = customer;
+        }
         state.customers.loading = false;
       });
       return updated;

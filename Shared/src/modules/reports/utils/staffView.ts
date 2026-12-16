@@ -1,9 +1,10 @@
-import type { CashRow, ExpenseItem, Sale } from "@shared/core/types";
+import type { CashRow, Customer, ExpenseItem, Sale } from "@shared/core/types";
+import { customerOwedUsd } from "@shared/modules/ledger/utils/owedView";
 import { NO_KEY } from "@shared/modules/reports/utils/analysis";
 import { count, money, type ReportKpi } from "@shared/modules/reports/utils/reportKpis";
 import { snapshotUsd } from "@shared/core/utils/currency";
 import { saleUsd } from "@shared/modules/reports/utils/salesView";
-import type { MoneyReport, SalesReport } from "@shared/modules/reports/utils/types";
+import type { MoneyReport, OwedReport, SalesReport } from "@shared/modules/reports/utils/types";
 
 export interface StaffRow {
   id: string;
@@ -12,9 +13,16 @@ export interface StaffRow {
   salesCount: number;
   soldUsd: number;
   spentUsd: number;
+  assignedCustomers: number;
+  assignedToCollectUsd: number;
   cash: CashRow[];
   sales: Sale[];
   expenses: ExpenseItem[];
+}
+
+export interface StaffAssignments {
+  customers: readonly Pick<Customer, "id" | "active" | "assignedUserId">[];
+  owed: OwedReport["customers"];
 }
 
 export interface StaffAnalysis {
@@ -30,16 +38,19 @@ function emptyRow(id: string): StaffRow {
     salesCount: 0,
     soldUsd: 0,
     spentUsd: 0,
+    assignedCustomers: 0,
+    assignedToCollectUsd: 0,
     cash: [],
     sales: [],
     expenses: [],
   };
 }
 
-// Who took the cash, who rang up the sale, who wrote down the spending — one row each.
+// Who took the cash, rang up the sale, wrote down the spending, looks after whom.
 export function staffAnalysis(
   moneyReport: Pick<MoneyReport, "cash" | "expenses">,
   sales: Pick<SalesReport, "sales">,
+  assignments: StaffAssignments = { customers: [], owed: [] },
 ): StaffAnalysis {
   const rows = new Map<string, StaffRow>();
   const rowOf = (userId: string | null) => {
@@ -63,6 +74,13 @@ export function staffAnalysis(
     const row = rowOf(expense.recordedByUserId);
     row.spentUsd += snapshotUsd(expense);
     row.expenses.push(expense);
+  }
+  const owedUsd = new Map(assignments.owed.map((c) => [c.customerId, customerOwedUsd(c)]));
+  for (const customer of assignments.customers) {
+    if (customer.assignedUserId === null) continue;
+    const row = rowOf(customer.assignedUserId);
+    if (customer.active) row.assignedCustomers += 1;
+    row.assignedToCollectUsd += owedUsd.get(customer.id) ?? 0;
   }
   const list = [...rows.values()].map((row) => ({
     ...row,

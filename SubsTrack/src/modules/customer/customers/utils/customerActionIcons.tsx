@@ -11,6 +11,7 @@ export const CUSTOMER_ACTION_ICONS: Record<CustomerActionKey, Glyph> = {
   write_off_everything: "remove-circle-outline",
   whatsapp_chat: "logo-whatsapp",
   edit: "create-outline",
+  assign_staff: "person-add-outline",
   history: "time-outline",
   deactivate: "pause-circle-outline",
   reactivate: "play-circle-outline",

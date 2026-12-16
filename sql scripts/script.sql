@@ -519,6 +519,10 @@ ALTER TABLE customers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL D
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS portal_password TEXT;
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS portal_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 
+-- Label + list filter only: hides nothing, gates no collection; admins set it.
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS assigned_user_id UUID
+    CONSTRAINT fk_customers_assigned_user REFERENCES users(id) ON DELETE SET NULL;
+
 -- ---- Table-level constraints (multi-column — cannot ride on an ADD COLUMN) --
 
 DO $$ BEGIN
@@ -553,6 +557,10 @@ CREATE INDEX IF NOT EXISTS idx_customers_active
 
 CREATE INDEX IF NOT EXISTS idx_customers_branch_id
     ON customers (branch_id);
+
+CREATE INDEX IF NOT EXISTS idx_customers_assigned_user
+    ON customers (tenant_id, assigned_user_id)
+    WHERE assigned_user_id IS NOT NULL;
 
 -- ============================================================
 -- CUSTOMER PORTAL LOCKOUTS
@@ -2592,7 +2600,7 @@ AS $$
     WITH scoped AS (
         SELECT c.id, c.name, c.phone_number, c.address, c.area,
                c.active, c.is_regular, c.portal_enabled, c.created_at,
-               lp.last_paid_at
+               lp.last_paid_at, c.assigned_user_id
           FROM customers c
           LEFT JOIN customer_last_paid() lp ON lp.customer_id = c.id
          WHERE (p_branch_id IS NULL OR c.branch_id = p_branch_id)
@@ -2640,7 +2648,8 @@ AS $$
             SELECT json_agg(json_build_array(s.id, s.name, s.phone_number,
                                              s.address, s.area, s.active,
                                              s.is_regular, s.portal_enabled,
-                                             s.created_at, s.last_paid_at))
+                                             s.created_at, s.last_paid_at,
+                                             s.assigned_user_id))
               FROM scoped s), '[]'::json),
         'lines', COALESCE((
             SELECT json_agg(json_build_array(l.id, l.customer_id, l.start_date,

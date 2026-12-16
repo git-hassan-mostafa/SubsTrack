@@ -14,7 +14,7 @@ export type ReportSection =
   | "sales"
   | "staff";
 
-export type ReportDataset = "money" | "debts" | "customers" | "sales";
+export type ReportDataset = "money" | "debts" | "customers" | "sales" | "owed";
 
 export const REPORT_SECTIONS: readonly ReportSection[] = [
   "money",
@@ -44,7 +44,7 @@ export const SECTION_DATASETS: Record<ReportSection, readonly ReportDataset[]> =
   debts: ["debts"],
   customers: ["customers"],
   sales: ["sales", "money"],
-  staff: ["money", "sales"],
+  staff: ["money", "sales", "customers", "owed"],
 };
 
 const view = (groupBy: ReportDimension): SectionViewState => ({

@@ -20,6 +20,7 @@ interface Props {
   customer: Customer;
   status: CustomerStatus | null;
   toCollectLabel?: string | null;
+  assignedLabel?: string | null;
   onPress: (customer: Customer) => void;
   onMenu: (customer: Customer) => void;
   menuLoading?: boolean;
@@ -126,6 +127,7 @@ export const CustomerCard = memo(function CustomerCard({
   customer,
   status,
   toCollectLabel = null,
+  assignedLabel = null,
   onPress,
   onMenu,
   menuLoading = false,
@@ -168,6 +170,14 @@ export const CustomerCard = memo(function CustomerCard({
             </CardMeta>
           </View>
         )}
+        {assignedLabel ? (
+          <View className="flex-row items-center mt-1">
+            <Ionicons name="person" size={12} color={COLORS.gray400} />
+            <CardMeta className="ms-1" numberOfLines={1}>
+              {assignedLabel}
+            </CardMeta>
+          </View>
+        ) : null}
         <CardChips reserveSpace>
           {chips.map((chip) => (
             <Chip key={chip.key} text={chip.text} tone={chip.tone} />

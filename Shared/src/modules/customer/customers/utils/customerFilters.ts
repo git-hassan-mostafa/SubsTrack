@@ -1,6 +1,7 @@
 import { matchesActiveFilter } from "@shared/core/utils/activeFilter";
 import type {
   ActiveFilter,
+  AppUser,
   Customer,
   CustomerPlan,
   CustomerStatus,
@@ -30,11 +31,12 @@ export interface CustomerFilters {
   type: CustomerTypeFilter | null;
   phone: YesNoFilter | null;
   portal: YesNoFilter | null;
+  assignedTo: string | null;
   paidFrom: string | null;
   paidTo: string | null;
 }
 
-// The picked days as instants of the caller's own zone; the server runs in UTC.
+// Days as instants of the caller's zone; "me" arrives as the caller's id.
 export type CustomerFilterQuery = Omit<CustomerFilters, "paidFrom" | "paidTo"> & {
   paidSinceIso: string | null;
   paidBeforeIso: string | null;
@@ -56,6 +58,7 @@ export const DEFAULT_CUSTOMER_FILTERS: CustomerFilters = {
   type: null,
   phone: null,
   portal: null,
+  assignedTo: null,
   paidFrom: null,
   paidTo: null,
 };
@@ -115,6 +118,22 @@ export function planFilterOptions(
   ];
 }
 
+export const ASSIGNED_TO_ME = "me";
+
+export const NOT_ASSIGNED = "none";
+
+export function assignedFilterOptions<T extends Pick<AppUser, "id">>(
+  staff: readonly T[],
+  labels: { me: string; none: string },
+  nameOf: (user: T) => string,
+): { value: string; label: string }[] {
+  return [
+    { value: ASSIGNED_TO_ME, label: labels.me },
+    { value: NOT_ASSIGNED, label: labels.none },
+    ...staff.map((user) => ({ value: user.id, label: nameOf(user) })),
+  ];
+}
+
 export const SORT_LABEL_KEYS: Record<CustomerSort, string> = {
   name: "customers.filters.sort_name",
   to_collect: "customers.filters.sort_to_collect",
@@ -132,6 +151,7 @@ export type FilterableCustomer = Pick<
   "active" | "isRegular" | "phoneNumber" | "portalEnabled"
 > & {
   customerPlans?: Pick<CustomerPlan, "planId" | "active">[];
+  assignedUserId?: string | null;
 };
 
 // What the list knows about a customer beyond its own row.
@@ -144,10 +164,12 @@ export interface CustomerListFacts {
 
 export function toCustomerFilterQuery(
   filters: CustomerFilters,
+  currentUserId: string | null = null,
 ): CustomerFilterQuery {
   const { paidFrom, paidTo, ...rest } = filters;
   return {
     ...rest,
+    assignedTo: filters.assignedTo === ASSIGNED_TO_ME ? currentUserId : filters.assignedTo,
     paidSinceIso: paidFrom ? dayStartIso(paidFrom) : null,
     paidBeforeIso: paidTo ? nextDayStartIso(paidTo) : null,
   };
@@ -218,6 +240,11 @@ function matchesPlan(
   return planId.some((p) => (p === NO_PLAN_FILTER ? planIds.length === 0 : planIds.includes(p)));
 }
 
+function matchesAssigned(choice: string | null | undefined, assignedUserId: string | null): boolean {
+  if (choice === null || choice === undefined) return true;
+  return choice === NOT_ASSIGNED ? assignedUserId === null : assignedUserId === choice;
+}
+
 function matchesLastPaid(
   lastPaidAt: string | null | undefined,
   sinceIso: string | null,
@@ -250,6 +277,7 @@ export function matchesCustomerFilters(
     (filters.type === null || customer.isRegular === (filters.type === "regular")) &&
     matchesYesNo(filters.phone, hasPhoneNumber(customer)) &&
     matchesYesNo(filters.portal, customer.portalEnabled) &&
+    matchesAssigned(filters.assignedTo, customer.assignedUserId ?? null) &&
     matchesLastPaid(facts.lastPaidAt, filters.paidSinceIso, filters.paidBeforeIso)
   );
 }
@@ -280,6 +308,16 @@ function isPlanFilterValue(value: unknown): boolean {
   );
 }
 
+// Missing = an older client that never sends it.
+function isAssignedFilterValue(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    value === NOT_ASSIGNED ||
+    (typeof value === "string" && ID_PATTERN.test(value))
+  );
+}
+
 export function isCustomerFilterQuery(value: unknown): value is CustomerFilterQuery {
   if (!value || typeof value !== "object") return false;
   const f = value as Record<string, unknown>;
@@ -292,6 +330,7 @@ export function isCustomerFilterQuery(value: unknown): value is CustomerFilterQu
     isNullOr(labelKeysOf(TYPE_FILTER_LABEL_KEYS), f.type) &&
     isNullOr(labelKeysOf(PHONE_FILTER_LABEL_KEYS), f.phone) &&
     isNullOr(labelKeysOf(PORTAL_FILTER_LABEL_KEYS), f.portal) &&
+    isAssignedFilterValue(f.assignedTo) &&
     isInstantOrNull(f.paidSinceIso) &&
     isInstantOrNull(f.paidBeforeIso)
   );

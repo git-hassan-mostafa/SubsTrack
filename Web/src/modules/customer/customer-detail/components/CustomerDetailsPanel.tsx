@@ -5,6 +5,7 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import AccountTreeOutlined from "@mui/icons-material/AccountTreeOutlined";
+import AssignmentIndOutlined from "@mui/icons-material/AssignmentIndOutlined";
 import CheckCircleOutlined from "@mui/icons-material/CheckCircleOutlined";
 import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
 import HomeOutlined from "@mui/icons-material/HomeOutlined";
@@ -19,6 +20,7 @@ import type { Customer } from "@shared/core/types";
 import { isolate } from "@shared/core/utils/bidi";
 import { locationHref } from "@shared/core/utils/locationLink";
 import { buildPortalLink } from "@shared/core/utils/portalLink";
+import { useAssignedStaffLabel } from "@shared/modules/customer/customers/hooks/useAssignedStaffLabel";
 import { useBranchSlice } from "@shared/state/hooks/useBranchSlice";
 import { useCustomerPortalUrl } from "@shared/state/hooks/useOptionSlice";
 import { InfoRows } from "@/shared/components/InfoRows";
@@ -34,6 +36,7 @@ export function CustomerDetailsPanel({ customer }: { customer: Customer }) {
   const { copied, copy } = useCopyText();
   const portalLink = customer.portalEnabled ? buildPortalLink(portalBaseUrl, customer.id) : null;
   const mapsHref = locationHref(customer.locationUrl);
+  const staffLabel = useAssignedStaffLabel();
 
   return (
     <PanelSection title={t("customers.details_section")}>
@@ -42,6 +45,11 @@ export function CustomerDetailsPanel({ customer }: { customer: Customer }) {
           rows={[
             { label: t("customers.phone_label"), value: isolate(customer.phoneNumber ?? ""), icon: PhoneOutlined },
             { label: t("branches.branch_label"), value: branchName, icon: AccountTreeOutlined },
+            {
+              label: t("customers.assigned_staff"),
+              value: staffLabel(customer.assignedUserId),
+              icon: AssignmentIndOutlined,
+            },
             { label: t("customers.address_label"), value: customer.address, icon: HomeOutlined },
             { label: t("customers.area_label"), value: customer.area, icon: MapOutlined },
             {

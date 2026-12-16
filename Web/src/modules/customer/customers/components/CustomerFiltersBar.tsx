@@ -23,6 +23,7 @@ import {
   type OwesFilter,
   type YesNoFilter,
 } from "@shared/modules/customer/customers/utils/customerFilters";
+import { useAssignedFilterOptions } from "@shared/modules/customer/customers/hooks/useAssignedFilterOptions";
 import { usePlanSlice } from "@shared/state/hooks/usePlanSlice";
 import { DateField } from "@/shared/components/DateField";
 import { FilterBar } from "@/shared/table/FilterBar";
@@ -40,6 +41,7 @@ export function CustomerFiltersBar({ value, onChange, onClear }: CustomerFilters
   const { t } = useTranslation();
   const plans = usePlanSlice((s) => s.items);
   const getPlans = usePlanSlice((s) => s.getPlans);
+  const assignedOptions = useAssignedFilterOptions();
 
   useEffect(() => {
     void getPlans();
@@ -90,6 +92,15 @@ export function CustomerFiltersBar({ value, onChange, onClear }: CustomerFilters
           value={value.planId}
           onChange={(planId) => onChange({ planId })}
           options={planFilterOptions(plans, t("customers.filters.plan_none"))}
+          minWidth={180}
+          searchable
+        />
+        <FilterSelect<string | null>
+          label={t("customers.filters.assigned")}
+          anyLabel={t("customers.filters.assigned_any")}
+          value={value.assignedTo}
+          onChange={(assignedTo) => onChange({ assignedTo })}
+          options={assignedOptions}
           minWidth={180}
           searchable
         />

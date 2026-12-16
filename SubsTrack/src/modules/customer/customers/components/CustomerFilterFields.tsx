@@ -18,6 +18,7 @@ import {
   type OwesFilter,
   type YesNoFilter,
 } from "@shared/modules/customer/customers/utils/customerFilters";
+import { useAssignedFilterOptions } from "@shared/modules/customer/customers/hooks/useAssignedFilterOptions";
 import { usePlanSlice } from "@shared/state/hooks/usePlanSlice";
 import { DatePickerInput } from "@/src/shared/components/DatePickerInput";
 import { Dropdown } from "@/src/shared/components/Dropdown";
@@ -32,6 +33,7 @@ export function CustomerFilterFields({ value, onChange }: Props) {
   const { t } = useTranslation();
   const plans = usePlanSlice((s) => s.items);
   const getPlans = usePlanSlice((s) => s.getPlans);
+  const assignedOptions = useAssignedFilterOptions();
 
   useEffect(() => {
     void getPlans();
@@ -95,6 +97,18 @@ export function CustomerFilterFields({ value, onChange }: Props) {
           onChange={(planId) => onChange({ planId: planId ? [planId] : [] })}
           nullable
           nullLabel={t("customers.filters.plan_any")}
+          triggerStyle="filter"
+          searchable
+        />
+      </FilterRow>
+      <FilterRow label={t("customers.filters.assigned")}>
+        <Dropdown<string>
+          label={t("customers.filters.assigned")}
+          options={assignedOptions}
+          value={value.assignedTo}
+          onChange={(assignedTo) => onChange({ assignedTo })}
+          nullable
+          nullLabel={t("customers.filters.assigned_any")}
           triggerStyle="filter"
           searchable
         />

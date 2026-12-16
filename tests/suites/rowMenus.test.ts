@@ -183,9 +183,9 @@ describe("customer menus", () => {
     expect(keysOf(customerStatusItems({ ...ali, active: false }, { isAdmin: true }))).toEqual(["reactivate", "delete"]);
   });
 
-  it("TC-RM-13 a pick of one edits and toggles; a pick of many only pays and deletes", () => {
-    expect(keysOf(customerSelectionItems([ali], { isAdmin: true }))).toEqual(["edit", "quick_pay", "deactivate", "delete"]);
-    expect(keysOf(customerSelectionItems([ali, ali], { isAdmin: true }))).toEqual(["quick_pay", "delete"]);
+  it("TC-RM-13 a pick of one edits and toggles; a pick of many only pays, assigns and deletes", () => {
+    expect(keysOf(customerSelectionItems([ali], { isAdmin: true }))).toEqual(["edit", "quick_pay", "assign_staff", "deactivate", "delete"]);
+    expect(keysOf(customerSelectionItems([ali, ali], { isAdmin: true }))).toEqual(["quick_pay", "assign_staff", "delete"]);
     expect(keysOf(customerSelectionItems([ali, ali], { isAdmin: false }))).toEqual(["quick_pay"]);
     expect(customerSelectionItems([], { isAdmin: true })).toEqual([]);
   });

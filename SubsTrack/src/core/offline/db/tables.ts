@@ -117,6 +117,7 @@ export const TABLES: TableSpec[] = [
       cancelled_at: "text",
       portal_password: "text",
       portal_enabled: "bool",
+      assigned_user_id: "text",
       created_at: "text",
       updated_at: "text",
     },

@@ -138,6 +138,7 @@ export interface Customer {
   cancelledAt: string | null;
   portalPassword: string | null;
   portalEnabled: boolean;
+  assignedUserId: string | null;
   createdAt: string;
   updatedAt: string;
   customerPlans?: CustomerPlan[];

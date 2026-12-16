@@ -52,3 +52,4 @@
 28. Debts: filter "Owed for: Sales" → "Still owed" and "Collected on debts" both count only sales.
 29. Customers: "Expected per month" → a 3-month plan at $30 counts $10; a cancelled customer or a line with no set price counts nothing.
 30. Staff: one person's "Cash taken" = Money received filtered to that collector for the same days.
+31. Staff: one person's "Still to collect from them" = the "To collect" amounts of all customers assigned to that person added together (a month with no payment at all counts too, not only debts). It does not change when you change the period.

@@ -12,6 +12,7 @@ import { isolate } from "@shared/core/utils/bidi";
 import { useAuth } from "@shared/modules/authentication/auth/hooks/useAuth";
 import { useBranchSlice } from "@shared/state/hooks/useBranchSlice";
 import { useCustomerStatusActions } from "@shared/modules/customer/customers/hooks/useCustomerStatusActions";
+import { useAssignedStaffLabel } from "@shared/modules/customer/customers/hooks/useAssignedStaffLabel";
 import { useCustomerPortalUrl } from "@shared/state/hooks/useOptionSlice";
 import { useWriteOffEverything } from "@shared/modules/ledger/hooks/useWriteOffEverything";
 import { confirm } from "@shared/shared/lib/confirm";
@@ -37,6 +38,8 @@ export function CustomerDetailsCard({
   );
   const portalBaseUrl = useCustomerPortalUrl();
   const { copied, copy } = useCopyText();
+  const staffLabel = useAssignedStaffLabel();
+  const assignedStaff = staffLabel(customer.assignedUserId);
 
   const portalLink = customer.portalEnabled
     ? buildPortalLink(portalBaseUrl, customer.id)
@@ -74,6 +77,14 @@ export function CustomerDetailsCard({
             {...INFO_ICON}
             title={branch.name}
             subtitle={t("branches.branch_label")}
+          />
+        ) : null}
+        {assignedStaff ? (
+          <ListRow
+            icon="person-outline"
+            {...INFO_ICON}
+            title={assignedStaff}
+            subtitle={t("customers.assigned_staff")}
           />
         ) : null}
         {customer.address ? (

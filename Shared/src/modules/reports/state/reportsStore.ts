@@ -26,6 +26,7 @@ import type {
   CustomersReport,
   DebtsReport,
   MoneyReport,
+  OwedReport,
   ReportsFilter,
   SalesReport,
 } from "@shared/modules/reports/utils/types";
@@ -42,6 +43,7 @@ interface Datasets {
   debts: DebtsReport | null;
   customers: CustomersReport | null;
   sales: SalesReport | null;
+  owed: OwedReport | null;
 }
 
 type DatasetValue = Datasets[ReportDataset];
@@ -69,10 +71,12 @@ function readDataset(dataset: ReportDataset, filter: ReportsFilter): Promise<Dat
       return reportsService.getCustomersReport(filter);
     case "sales":
       return reportsService.getSalesReport(filter);
+    case "owed":
+      return reportsService.getOwedReport(filter, getUnpaidRule());
   }
 }
 
-const NO_DATA: Datasets = { money: null, debts: null, customers: null, sales: null };
+const NO_DATA: Datasets = { money: null, debts: null, customers: null, sales: null, owed: null };
 
 export interface ReportsState extends Datasets {
   period: ReportPeriod;

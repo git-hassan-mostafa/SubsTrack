@@ -1,12 +1,20 @@
 import { repositories } from "@shared/core/runtime/repositories";
-import type { Customer } from "@shared/core/types";
+import type { Customer, UserRole } from "@shared/core/types";
 import { PAGE_SIZE, type BranchFilter } from "@shared/core/constants";
 import i18n from "@shared/core/i18n";
 import billingService from "@shared/modules/admin/billing/services/BillingService";
 import type { QuotaPair } from "@shared/modules/admin/billing/utils/types";
 import { getTodayDateString } from "@shared/core/utils/date";
+import userService from "@shared/modules/admin/users/services/UserService";
 import type { CreateCustomerPayload } from "@shared/modules/customer/customers/repository/ICustomerRepository";
 import { mapDbCustomerToCustomer } from "@shared/modules/customer/customers/utils/mapper";
+import {
+  assigneeBlockKey,
+  canAssignStaff,
+  pendingAssignment,
+  type PendingAssignment,
+  type StaffFacts,
+} from "@shared/modules/customer/customers/utils/assignedStaff";
 import type {
   CustomerStatusList,
   CustomerStatusRequest,
@@ -24,6 +32,7 @@ export type CustomerInput = Pick<
   | "isRegular"
   | "portalPassword"
   | "portalEnabled"
+  | "assignedUserId"
 >;
 
 // Short because staff read it out over the phone to the customer.
@@ -92,19 +101,28 @@ class CustomerService {
     limits: QuotaPair,
     active: QuotaPair,
     addingLines: number,
+    actorRole: UserRole | null,
   ): Promise<Customer> {
     this.assertValidInput(data);
     billingService.assertQuotas(limits, active, {
       customers: active.customers + 1,
       plans: active.plans + addingLines,
     });
-    const row = await repositories().customer.create(newCustomerPayload(data, tenantId));
+    const assigned = await this.assignmentOf(data, tenantId, actorRole, null);
+    const row = await repositories().customer.create(
+      newCustomerPayload({ ...data, assignedUserId: assigned.userId }, tenantId),
+    );
     return mapDbCustomerToCustomer(row);
   }
 
-  async updateCustomer(id: string, data: CustomerInput): Promise<Customer> {
+  async updateCustomer(
+    previous: Customer,
+    data: CustomerInput,
+    actorRole: UserRole | null,
+  ): Promise<Customer> {
     this.assertValidInput(data);
-    const row = await repositories().customer.update(id, {
+    const assigned = await this.assignmentOf(data, previous.tenantId, actorRole, previous);
+    const row = await repositories().customer.update(previous.id, {
       name: data.name.trim(),
       phone_number: data.phoneNumber?.trim() || null,
       address: data.address?.trim() || null,
@@ -115,8 +133,58 @@ class CustomerService {
       is_regular: data.isRegular,
       portal_password: portalPasswordOf(data),
       portal_enabled: data.portalEnabled,
+      ...(assigned.changed ? { assigned_user_id: assigned.userId } : {}),
     });
     return mapDbCustomerToCustomer(row);
+  }
+
+  // Every customer must sit in the staff member's branch, or none is changed.
+  async assignStaff(
+    customers: readonly Customer[],
+    userId: string | null,
+    actorRole: UserRole | null,
+  ): Promise<Customer[]> {
+    if (!canAssignStaff(actorRole)) throw new Error(i18n.t("errors.assign_staff_admin_only"));
+    if (customers.length === 0) return [];
+    const staff = await this.staffById(userId);
+    const pending: PendingAssignment = { userId, changed: true, needsCheck: userId !== null };
+    for (const customer of customers) {
+      const key = assigneeBlockKey(staff, pending, customer);
+      if (key) throw new Error(i18n.t(key));
+    }
+    const rows = await repositories().customer.assignStaff(
+      customers.map((c) => c.id),
+      userId,
+    );
+    return rows.map(mapDbCustomerToCustomer);
+  }
+
+  private async assignmentOf(
+    data: CustomerInput,
+    tenantId: string,
+    actorRole: UserRole | null,
+    previous: Customer | null,
+  ): Promise<PendingAssignment> {
+    const pending = pendingAssignment({
+      actorRole,
+      pickedUserId: data.assignedUserId,
+      tenantId,
+      branchId: data.branchId,
+      previous,
+    });
+    if (!pending.needsCheck) return pending;
+    const key = assigneeBlockKey(await this.staffById(pending.userId), pending, {
+      tenantId,
+      branchId: data.branchId,
+    });
+    if (key) throw new Error(i18n.t(key));
+    return pending;
+  }
+
+  private async staffById(userId: string | null): Promise<StaffFacts | undefined> {
+    if (userId === null) return undefined;
+    const staff = await userService.getUsers();
+    return staff.find((s) => s.id === userId);
   }
 
   async deactivateCustomer(id: string): Promise<Customer> {
@@ -196,6 +264,7 @@ export function newCustomerPayload(data: CustomerInput, tenantId: string): Creat
     cancelled_at: null,
     portal_password: portalPasswordOf(data),
     portal_enabled: data.portalEnabled,
+    assigned_user_id: data.assignedUserId,
   };
 }
 

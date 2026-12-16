@@ -31,7 +31,7 @@ import { OverviewSection } from "./sections/OverviewSection";
 import { SalesSection } from "./sections/SalesSection";
 import { StaffSection } from "./sections/StaffSection";
 
-// The period is shared by every section; each section keeps its own filters while you look elsewhere.
+// One period for every section; each keeps its own filters while you look elsewhere.
 export function ReportsPage() {
   const { t } = useTranslation();
   const branch = useEffectiveBranchFilter();
@@ -41,6 +41,7 @@ export function ReportsPage() {
   const debts = useReportsStore((s) => s.debts);
   const customers = useReportsStore((s) => s.customers);
   const sales = useReportsStore((s) => s.sales);
+  const owed = useReportsStore((s) => s.owed);
   const loading = useReportsStore((s) => s.loading);
   const error = useReportsStore((s) => s.error);
   const setSection = useReportsStore((s) => s.setSection);
@@ -60,7 +61,7 @@ export function ReportsPage() {
     void getCurrencies();
   }, [getCurrencies]);
 
-  const held = { money, debts, customers, sales };
+  const held = { money, debts, customers, sales, owed };
   const ready = SECTION_DATASETS[section].every((dataset) => held[dataset] !== null);
 
   const buildCsv = () => {
@@ -119,9 +120,9 @@ export function ReportsPage() {
 
 function renderSection(
   section: ReportSection,
-  held: Pick<ReturnType<typeof useReportsStore.getState>, "money" | "debts" | "customers" | "sales">,
+  held: Pick<ReturnType<typeof useReportsStore.getState>, "money" | "debts" | "customers" | "sales" | "owed">,
 ): ReactNode {
-  const { money, debts, customers, sales } = held;
+  const { money, debts, customers, sales, owed } = held;
   switch (section) {
     case "money":
       return money ? <OverviewSection report={money} /> : null;
@@ -136,6 +137,8 @@ function renderSection(
     case "sales":
       return sales ? <SalesSection report={sales} money={money} /> : null;
     case "staff":
-      return money && sales ? <StaffSection money={money} sales={sales} /> : null;
+      return money && sales && customers && owed ? (
+        <StaffSection money={money} sales={sales} customers={customers} owed={owed} />
+      ) : null;
   }
 }

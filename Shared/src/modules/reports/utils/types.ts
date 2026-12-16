@@ -3,6 +3,7 @@ import type {
   CashRow,
   Customer,
   CustomerDebts,
+  DebtsView,
   ExpenseItem,
   Sale,
 } from "@shared/core/types";
@@ -67,6 +68,9 @@ export interface DebtsReport {
 export interface CustomersReport {
   customers: Customer[];
 }
+
+// Owed now (To collect, gotcha #184); the period never scopes it.
+export type OwedReport = Pick<DebtsView, "customers">;
 
 export interface SalesReport {
   sales: Sale[];

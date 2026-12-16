@@ -17,6 +17,7 @@ import { useBillingSlice } from "@shared/state/hooks/useBillingSlice";
 import { LocationField } from "@/src/shared/components/LocationField";
 import { PortalAccessField } from "@/src/shared/components/PortalAccessField";
 import { useCustomerPortalUrl } from "@shared/state/hooks/useOptionSlice";
+import { AssignedStaffField } from "./AssignedStaffField";
 
 interface Props {
   customer?: Customer | null;
@@ -28,7 +29,7 @@ export function CustomerFormSheet({ customer, onDismiss }: Props) {
   const quotaError = useBillingSlice((s) => s.quotaError);
   const clearQuotaError = useBillingSlice((s) => s.clearQuotaError);
   const portalBaseUrl = useCustomerPortalUrl();
-  const { form, change, lines, dirty, canSubmit, submitting, error, clearError, submit } =
+  const { form, change, lines, staff, dirty, canSubmit, submitting, error, clearError, submit } =
     useCustomerForm(customer ?? null, (bounds, onChange) => (
       <RemovePlanChoice bounds={bounds} onChange={onChange} />
     ));
@@ -88,6 +89,12 @@ export function CustomerFormSheet({ customer, onDismiss }: Props) {
           onChange={(branchId) => change({ branchId })}
           nullLabel={t("branches.unassigned")}
           nullable={false}
+        />
+
+        <AssignedStaffField
+          staff={staff}
+          value={form.assignedUserId}
+          onChange={(assignedUserId) => change({ assignedUserId })}
         />
 
         <CustomerPlansEditor drafts={lines} branchId={form.branchId} />

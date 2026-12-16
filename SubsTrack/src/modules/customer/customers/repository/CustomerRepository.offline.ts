@@ -171,6 +171,36 @@ export class OfflineCustomerRepository
     return this.patch(id, { ...payload, updated_at: nowIso() }, "update");
   }
 
+  async assignStaff(ids: string[], userId: string | null): Promise<CustomerWithLines[]> {
+    if (ids.length === 0) return [];
+    const updatedAt = nowIso();
+    const written: DbCustomer[] = [];
+    await this.write(async (db) => {
+      for (const id of ids) {
+        const before = this.decodeOne<DbCustomer>(
+          "customers",
+          await this.first("SELECT * FROM customers WHERE id = ?", [id]),
+        );
+        if (!before) continue;
+        await updateDirty(db, "customers", id, {
+          assigned_user_id: userId,
+          updated_at: updatedAt,
+        });
+        const after = { ...before, assigned_user_id: userId, updated_at: updatedAt };
+        written.push(after);
+        await this.auditIn(db, {
+          table: "customers",
+          recordId: id,
+          action: "update",
+          before,
+          after,
+          branchId: before.branch_id,
+        });
+      }
+    });
+    return this.hydrateLines(written);
+  }
+
   async deactivate(id: string): Promise<CustomerWithLines> {
     const cancelledAt = nowIso();
     return this.patch(
