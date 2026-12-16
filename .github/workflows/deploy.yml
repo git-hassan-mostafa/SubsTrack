@@ -45,6 +45,9 @@ jobs:
     name: What changed
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       database: ${{ steps.diff.outputs.database }}
       functions: ${{ steps.diff.outputs.functions }}
@@ -57,10 +60,12 @@ jobs:
         name: List changed files
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$EVENT" = "push" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            FILES=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          LAST_OK=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=master&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' || true)
+          echo "Last successful deploy: ${LAST_OK:-none}"
+          if [ "$EVENT" = "push" ] && [ -n "$LAST_OK" ] && git merge-base --is-ancestor "$LAST_OK" "$GITHUB_SHA" 2>/dev/null; then
+            FILES=$(git diff --name-only "$LAST_OK" "$GITHUB_SHA")
           else
             FILES=ALL
           fi
