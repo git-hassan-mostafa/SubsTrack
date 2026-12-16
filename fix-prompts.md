@@ -53,7 +53,7 @@ Size: S = hours, M = a day or two, L = several days, XL = a project in phases.
 
 ## Tier 1 — money numbers are wrong
 
-### 1. Total owed must include unpaid months
+### 1. Total owed must include unpaid months ✅ Done
 
 ```text
 The problem: the "Owed by customers" figure on the dashboard, and "Still owed" on Reports → Debts, leave out every month where the customer paid nothing at all. They only count months that were partly paid, plus sales and manual bills. So a customer who is 4 months behind and paid nothing adds $0. For a generator owner or an internet distributor this is the most important number in the app, and today it is far too low.
@@ -65,7 +65,7 @@ Keep the Debts screen meaning what it means today. Show the two figures with cle
 Show me your plan and the label text (English and Arabic) before you change anything.
 ```
 
-### 2. Each month keeps its own price
+### 2. Each month keeps its own price ✅ Done
 
 ```text
 The problem: when a month has not been paid, the app prices it at the plan's price TODAY. If I raise a plan from $20 to $25, every old unpaid month now shows $25 — even months from last year. The same happens to a month whose only payment was voided. This is wrong: a customer who owed January at $20 still owes $20 for January. Generator prices change every month, so for generator owners every old month would be wrong.
@@ -75,7 +75,7 @@ How it should work: each month is priced at the price that applied in that month
 The project docs describe the current behavior on purpose, so update them too. Plan first and wait for my OK.
 ```
 
-### 3. Write off a customer who never paid
+### 3. Write off a customer who never paid ✅ Done
 
 ```text
 The problem: "Write off all their debts" only works on months that got some money before. If a customer left owing 4 months and never paid anything, the app says there is nothing to write off. So this lost money never shows as a loss in Reports.
@@ -91,7 +91,7 @@ Plan first and wait for my OK.
 
 ## Tier 2 — blocks the two markets
 
-### 4. Generator meter billing
+### 4. Generator meter billing ✅ Done
 
 ```text
 Background: our clients are in Lebanon only. Neighborhood generator owners ("moteur", اشتراك مولد) must bill by meter by law. Every month:
@@ -130,7 +130,7 @@ Be careful about:
 This is a big change. Plan first: the data you need, the screens on the phone and the web, and the steps to build it in. Wait for my OK, then build one step at a time.
 ```
 
-### 5. Import customers from Excel
+### 5. Import customers from Excel ✅ Done
 
 ```text
 The problem: a new client with 300–1,000 subscribers must type every customer by hand. That alone stops owners from starting. There is no way to import customers today.
@@ -145,7 +145,7 @@ How it should work: an admin imports customers, with their plans, from a file sa
 Check with me before adding any new library. Plan first and wait for my OK.
 ```
 
-### 6. Prepaid "paid until" for ISPs
+### 6. Prepaid "paid until" for ISPs ✅ Done
 
 ```text
 Background: Lebanese neighborhood internet distributors mostly sell PREPAID access. The customer pays for the month ahead. When the time ends, the router cuts them. No payment = no internet = nothing owed. (A survey of local ISPs by Splynx: "our client base is almost 95% prepaid".)
@@ -295,7 +295,7 @@ How it should work: staff can mark an unpaid month as "Disputed / on hold", with
 Ask me: who can set it (admins only?), and whether a disputed month should still make the customer show as "Overdue". This changes a core rule of the app, so plan carefully and wait for my OK.
 ```
 
-### 16. Cheaper pricing for big tenants
+### 16. Cheaper pricing for big tenants ✅ Done
 
 ```text
 The problem: we charge an organization $0.15 per active plan per month. That is $45/month for 300 subscribers and $150/month for 1,000. Local tools cost much less: Hassil $19–25/month (Lebanon), SAS4 $250–350 per YEAR for 500–1,000 users, Moalidaty (Iraq) about $12/month. Owners will compare.
@@ -303,7 +303,7 @@ The problem: we charge an organization $0.15 per active plan per month. That is 
 How it should work: support volume pricing. Ask me for the numbers before building. Options to offer me: (a) a price per plan that drops in steps (the first 100 at one price, the next 400 cheaper, the rest cheaper again); (b) fixed monthly packages by size (up to 100 / 300 / 1,000); (c) a monthly minimum and a maximum. I (the owner, in SuperAdminWeb) must still be able to give one organization a special deal. Only I can change what an organization pays. The amount is always shown in US dollars. The organization's settings screen and the "update your limits" screen (phone and web) must show the new price clearly. Rounding must be exact (7 × 0.15 must show 1.05).
 ```
 
-### 17. "Partly paid" instead of green "Paid"
+### 17. "Partly paid" instead of green "Paid" ✅ Done
 
 ```text
 The problem: a customer who paid $5 of a $40 month gets a green "Paid" label on the customer list (with a separate debt label). For non-technical staff, "Paid" next to money still owed is confusing, and a collector could make a customer look paid by taking a small amount.

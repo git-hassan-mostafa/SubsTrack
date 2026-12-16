@@ -9,11 +9,12 @@ import type {
 import { dayStartIso, nextDayStartIso } from "@shared/core/utils/dateRange";
 import {
   customerFlags,
+  isPaidCustomer,
   owesMoney,
   type CustomerFlag,
 } from "@shared/modules/customer/customers/utils/customerFlags";
 
-type FlagFilter = Exclude<CustomerFlag, "skipped" | "paid_until">;
+type FlagFilter = Exclude<CustomerFlag, "skipped" | "paid_until" | "partly_paid">;
 export type PaymentFilter = FlagFilter | "expired_today";
 export type YesNoFilter = "yes" | "no";
 export type OwesFilter = "anything" | "debts" | "nothing";
@@ -173,13 +174,12 @@ function matchesOwes(choice: OwesFilter | null, facts: CustomerListFacts): boole
   return owesMoney(facts.toCollectUsd) === (choice === "anything");
 }
 
-// Unpaid takes Overdue cards, Paid takes prepaid ones: their pill holds it.
-const PAYMENT_FILTER_FLAGS: Record<FlagFilter, readonly CustomerFlag[]> = {
-  paid: ["paid", "paid_until", "expiring"],
+// Unpaid takes Overdue cards; Partly paid takes both kinds of part payment.
+const PAYMENT_FILTER_FLAGS: Record<Exclude<FlagFilter, "paid">, readonly CustomerFlag[]> = {
   written_off: ["written_off"],
   unpaid: ["unpaid", "overdue"],
   overdue: ["overdue"],
-  mixed: ["mixed"],
+  mixed: ["mixed", "partly_paid"],
   not_due_yet: ["not_due_yet"],
   expiring: ["expiring"],
   expired: ["expired"],
@@ -194,11 +194,11 @@ function matchesPayment(
   if (payment.length === 0) return true;
   if (!customer.active || !customer.isRegular) return false;
   const flags = customerFlags(status);
-  return payment.some((p) =>
-    p === "expired_today"
-      ? isExpiredToday(status)
-      : PAYMENT_FILTER_FLAGS[p].some((flag) => flags.includes(flag)),
-  );
+  return payment.some((p) => {
+    if (p === "expired_today") return isExpiredToday(status);
+    if (p === "paid") return isPaidCustomer(status);
+    return PAYMENT_FILTER_FLAGS[p].some((flag) => flags.includes(flag));
+  });
 }
 
 // The "Expired today" pill: the Expired one on its first day.

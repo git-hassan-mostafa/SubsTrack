@@ -147,6 +147,28 @@ describe("prepaid pills and filters", () => {
     expect(shownUnder(expired, "overdue")).toBe(false);
   });
 
+  it("TC-PE-22b a prepaid customer who paid only part of the month is Partly paid, not under Paid", () => {
+    freezeToday(2026, 6, 15);
+    const part = statusOf(["2026-06-01", 5]);
+    expect(part.status).toBe("partly_paid");
+    expect(customerFlags(part)).toEqual(["partly_paid", "paid_until"]);
+    expect(shownUnder(part, "paid")).toBe(false);
+    expect(shownUnder(part, "mixed")).toBe(true);
+  });
+
+  it("TC-PE-22c a paid-until pill beside money owed on another plan is not under Paid", () => {
+    freezeToday(2026, 6, 15);
+    const status = buildCustomerStatus(
+      [PREPAID, POSTPAID],
+      [bill("2026-06-01", 20), bill("2026-08-01", 20)],
+      [],
+      "month_start",
+    );
+    expect(customerFlags(status)).toEqual(["mixed", "overdue", "paid_until"]);
+    expect(shownUnder(status, "paid")).toBe(false);
+    expect(shownUnder(status, "unpaid")).toBe(true);
+  });
+
   it("TC-PE-23 Expired today lists only the first day after paid-until, under its own pill", () => {
     freezeToday(2026, 6, 30);
     const lastDay = statusOf(["2026-06-01", 20]);

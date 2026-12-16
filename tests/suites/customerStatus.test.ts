@@ -7,6 +7,13 @@ import {
   customerFlags,
   owesMoney,
 } from "@shared/modules/customer/customers/utils/customerFlags";
+import {
+  DEFAULT_CUSTOMER_FILTERS,
+  matchesCustomerFilters,
+  toCustomerFilterQuery,
+  type PaymentFilter,
+} from "@shared/modules/customer/customers/utils/customerFilters";
+import type { CustomerStatus } from "@shared/core/types";
 import { bill, customer, line, plan, skip } from "../helpers/factories";
 import { freezeToday, unfreeze } from "../helpers/clock";
 
@@ -57,15 +64,17 @@ describe("buildCustomerStatus", () => {
     expect(customerFlags(s)).toEqual(["mixed", "overdue"]);
   });
 
-  it("TC-CS-05 a partial payment counts as covered", () => {
+  it("TC-CS-05 a partial payment covers its month, but the customer is only partly paid", () => {
     const bills = [
       bill("2026-01-01", 5, { customerPlanId: "line-1" }),
       bill("2026-02-01", 5, { customerPlanId: "line-1" }),
       bill("2026-03-01", 5, { customerPlanId: "line-1" }),
     ];
     const s = buildCustomerStatus([L1], bills, []);
-    expect(s.status).toBe("paid");
+    expect(s.status).toBe("partly_paid");
     expect(s.overdue).toBe(false);
+    expect(s.uncoveredLineIds).toEqual([]);
+    expect(s.notDueLineIds).toEqual(["line-1"]);
   });
 
   it("TC-CS-06 every line skipped this month -> skipped, not unpaid", () => {
@@ -215,6 +224,87 @@ describe("getOverdueMonthCounts", () => {
     expect(
       getOverdueMonthCounts([c], bills, []).has("cust-1"),
     ).toBe(false);
+  });
+});
+
+describe("partly paid: Paid only when the customer owes nothing", () => {
+  beforeEach(() => freezeToday(2026, 3, 15));
+  afterEach(unfreeze);
+
+  const L3 = line({ id: "line-3", startDate: "2026-01-01", plan: P });
+  const paidUp = (lineId: string) => forLine(lineId, ["2026-01-01", "2026-02-01", "2026-03-01"]);
+  const shownUnder = (s: CustomerStatus, payment: PaymentFilter) =>
+    matchesCustomerFilters(
+      { active: true, isRegular: true, phoneNumber: null, portalEnabled: false },
+      { status: s, debtUsd: 0, toCollectUsd: 0, lastPaidAt: null },
+      toCustomerFilterQuery({ ...DEFAULT_CUSTOMER_FILTERS, payment: [payment] }),
+    );
+
+  it("TC-CS-50 $5 of a $20 month → Partly paid, never Paid", () => {
+    const bills = [
+      ...forLine("line-1", ["2026-01-01", "2026-02-01"]),
+      bill("2026-03-01", 5, { customerPlanId: "line-1" }),
+    ];
+    const s = buildCustomerStatus([L1], bills, []);
+    expect(s.status).toBe("partly_paid");
+    expect(s.planCount).toEqual({ paid: 0, total: 1 });
+    expect(customerFlags(s)).toEqual(["partly_paid"]);
+    expect(shownUnder(s, "mixed")).toBe(true);
+    expect(shownUnder(s, "paid")).toBe(false);
+    expect(shownUnder(s, "unpaid")).toBe(false);
+  });
+
+  it("TC-CS-51 an OLDER part-paid month keeps the customer partly paid after this month is paid", () => {
+    const bills = [
+      bill("2026-01-01", 5, { customerPlanId: "line-1" }),
+      ...forLine("line-1", ["2026-02-01", "2026-03-01"]),
+    ];
+    expect(buildCustomerStatus([L1], bills, []).status).toBe("partly_paid");
+  });
+
+  it("TC-CS-52 a part-paid month whose rest is written off owes nothing → Paid", () => {
+    const bills = [
+      bill("2026-01-01", 5, { customerPlanId: "line-1", writtenOffAt: "2026-02-01T00:00:00.000Z" }),
+      ...forLine("line-1", ["2026-02-01", "2026-03-01"]),
+    ];
+    const s = buildCustomerStatus([L1], bills, []);
+    expect(s.status).toBe("paid");
+    expect(shownUnder(s, "paid")).toBe(true);
+  });
+
+  it("TC-CS-53 a part-paid month still owes when nothing is due this month", () => {
+    const bills = [
+      bill("2026-01-01", 5, { customerPlanId: "line-1" }),
+      forLine("line-1", ["2026-02-01"])[0],
+    ];
+    const skips = [skip("2026-03-01", { customerPlanId: "line-1" })];
+    expect(buildCustomerStatus([L1], bills, skips).status).toBe("partly_paid");
+  });
+
+  it("TC-CS-54 several plans: paid + part-paid → Partly paid; part-paid + unpaid → Unpaid; mixed keeps its count", () => {
+    const partOfL2 = [
+      ...forLine("line-2", ["2026-01-01", "2026-02-01"]),
+      bill("2026-03-01", 5, { customerPlanId: "line-2" }),
+    ];
+    expect(buildCustomerStatus([L1, L2], [...paidUp("line-1"), ...partOfL2], []).status).toBe(
+      "partly_paid",
+    );
+
+    const noL1 = buildCustomerStatus([L1, L2], partOfL2, []);
+    expect(noL1.status).toBe("unpaid");
+    expect(shownUnder(noL1, "paid")).toBe(false);
+
+    const mixed = buildCustomerStatus([L1, L2, L3], [...paidUp("line-3"), ...partOfL2], []);
+    expect(mixed.status).toBe("mixed");
+    expect(mixed.planCount).toEqual({ paid: 1, total: 3 });
+    expect(shownUnder(mixed, "mixed")).toBe(true);
+    expect(shownUnder(mixed, "paid")).toBe(false);
+  });
+
+  it("TC-CS-55 a fully paid customer is under Paid and not under Partly paid", () => {
+    const s = buildCustomerStatus([L1], paidUp("line-1"), []);
+    expect(shownUnder(s, "paid")).toBe(true);
+    expect(shownUnder(s, "mixed")).toBe(false);
   });
 });
 

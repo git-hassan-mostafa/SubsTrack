@@ -185,6 +185,16 @@ function owesNothingYet(status: MonthStatus): boolean {
   return status === "future" || status === "waiting" || status === "no_service";
 }
 
+// Money reached the bill but not all of it, and nobody wrote the rest off.
+function owesRest({ charge, collected }: StatusBill): boolean {
+  return (
+    collected > 0 &&
+    charge.amount - collected > 0 &&
+    !charge.voidedAt &&
+    !charge.writtenOffAt
+  );
+}
+
 // The soonest-ending active prepaid line; null = no started prepaid line.
 export function customerPrepaid(
   lines: StatusLine[],
@@ -221,6 +231,7 @@ export function buildCustomerStatus(
   let writtenOffThisMonth = 0;
   let inPlay = 0;
   let settled = 0;
+  let partlyPaid = 0;
 
   for (const line of lines) {
     if (!line.active) continue;
@@ -260,9 +271,11 @@ export function buildCustomerStatus(
     }
     if (lineOverdue) overdue = true;
     if (lineUncovered) uncoveredLineIds.push(line.id);
-    if (lineRequired > 0) {
+    const lineOwesRest = lineBills.some(owesRest);
+    if (lineRequired > 0 || lineOwesRest) {
       inPlay++;
-      if (lineUnpaid === 0) settled++;
+      if (lineUnpaid === 0 && lineOwesRest) partlyPaid++;
+      if (lineUnpaid === 0 && !lineOwesRest) settled++;
     }
 
     if (!current || current.status === "before_start") continue;
@@ -287,9 +300,11 @@ export function buildCustomerStatus(
         : writtenOffThisMonth === dueThisMonth
           ? "written_off"
           : "paid"
-      : settled > 0
-        ? "mixed"
-        : "unpaid";
+      : settled + partlyPaid === inPlay
+        ? "partly_paid"
+        : settled > 0
+          ? "mixed"
+          : "unpaid";
 
   return {
     status,

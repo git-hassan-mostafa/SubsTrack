@@ -62,6 +62,10 @@ const PILL_STYLES: Record<
     label: (t) => t("payments.written_off_badge"),
     tone: "orange",
   },
+  partly_paid: {
+    label: (t) => t("customers.partly_paid"),
+    tone: "amber",
+  },
   mixed: {
     label: (t, s) =>
       t("customers.plans_paid_count", {

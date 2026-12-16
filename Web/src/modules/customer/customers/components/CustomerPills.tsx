@@ -20,6 +20,7 @@ const PILL_STYLES: Record<
   non_regular: { label: (t) => t("customers.non_regular"), tone: "indigo" },
   paid: { label: (t) => t("common.paid"), tone: "emerald" },
   written_off: { label: (t) => t("payments.written_off_badge"), tone: "orange" },
+  partly_paid: { label: (t) => t("customers.partly_paid"), tone: "amber" },
   mixed: {
     label: (t, status) =>
       t("customers.plans_paid_count", {

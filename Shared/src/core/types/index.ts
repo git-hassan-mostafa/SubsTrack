@@ -314,22 +314,21 @@ export interface MonthCell<
 
 export type MonthEntry = MonthCell;
 
-// Plan tally for the customer-list badge: how many of the customer's in-play
-// service lines owe nothing (`paid`) out of every line that has ever had a
-// required month (`total`). "Owes nothing" spans ALL of a line's required months
-// up to its last one — not just this month — so a line with an old unpaid month
-// never counts as paid. A customer with `total >= 2` and `0 < paid < total` is
-// "partly paid" — some plans paid, some not.
+// Lines owing nothing over their whole history, of lines ever owed — month-grid.md.
 export interface PlanPaidCount {
   paid: number;
   total: number;
 }
 
-// A customer's payment state, aggregated across their active service lines.
-// Skipped, not-yet-due and not-yet-started months are treated as non-existent.
-// Meanings + which ones mean "nothing owed": docs/month-grid.md → customer badge.
+// Meanings + which ones owe nothing: docs/month-grid.md → Customer-List Status.
 export type CustomerMonthStatus =
-  "paid" | "written_off" | "mixed" | "unpaid" | "skipped" | "not_due_yet";
+  | "paid"
+  | "written_off"
+  | "partly_paid"
+  | "mixed"
+  | "unpaid"
+  | "skipped"
+  | "not_due_yet";
 
 // Everything the customer list needs about one customer, built in ONE pass from
 // buildMonthGrid. `status` answers "is this customer settled, and if not how

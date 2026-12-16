@@ -436,6 +436,9 @@ function isSettledStatus(status) {
 function owesNothingYet(status) {
 	return status === "future" || status === "waiting" || status === "no_service";
 }
+function owesRest({ charge, collected }) {
+	return collected > 0 && charge.amount - collected > 0 && !charge.voidedAt && !charge.writtenOffAt;
+}
 function customerPrepaid(lines, bills) {
 	const active = lines.filter((line) => line.active);
 	let soonest = null;
@@ -460,6 +463,7 @@ function buildCustomerStatus(lines, bills, skips, unpaidRule = DEFAULT_UNPAID_ST
 	let writtenOffThisMonth = 0;
 	let inPlay = 0;
 	let settled = 0;
+	let partlyPaid = 0;
 	for (const line of lines) {
 		if (!line.active) continue;
 		const lineBills = bills.filter((b) => b.charge.customerPlanId === line.id);
@@ -486,9 +490,11 @@ function buildCustomerStatus(lines, bills, skips, unpaidRule = DEFAULT_UNPAID_ST
 		}
 		if (lineOverdue) overdue = true;
 		if (lineUncovered) uncoveredLineIds.push(line.id);
-		if (lineRequired > 0) {
+		const lineOwesRest = lineBills.some(owesRest);
+		if (lineRequired > 0 || lineOwesRest) {
 			inPlay++;
-			if (lineUnpaid === 0) settled++;
+			if (lineUnpaid === 0 && lineOwesRest) partlyPaid++;
+			if (lineUnpaid === 0 && !lineOwesRest) settled++;
 		}
 		if (!current || current.status === "before_start") continue;
 		if (current.status === "skipped") {
@@ -502,7 +508,7 @@ function buildCustomerStatus(lines, bills, skips, unpaidRule = DEFAULT_UNPAID_ST
 		if (isSettledStatus(current.status)) notDueLineIds.push(line.id);
 	}
 	return {
-		status: settled === inPlay ? dueThisMonth === 0 ? anySkipped ? "skipped" : "not_due_yet" : writtenOffThisMonth === dueThisMonth ? "written_off" : "paid" : settled > 0 ? "mixed" : "unpaid",
+		status: settled === inPlay ? dueThisMonth === 0 ? anySkipped ? "skipped" : "not_due_yet" : writtenOffThisMonth === dueThisMonth ? "written_off" : "paid" : settled + partlyPaid === inPlay ? "partly_paid" : settled > 0 ? "mixed" : "unpaid",
 		overdue,
 		planCount: {
 			paid: settled,
@@ -914,6 +920,12 @@ function customerFlags(status) {
 function expiryReplacesStatus(status) {
 	return !!status.prepaid?.everyLine && SAID_BY_EXPIRY.includes(status.status);
 }
+function isPaidCustomer(status) {
+	if (!status || !SAID_BY_EXPIRY.includes(status.status)) return false;
+	if (status.status === "paid") return true;
+	const expiry = status.prepaid?.state;
+	return expiry === "paid_until" || expiry === "expiring";
+}
 function owesMoney(usd) {
 	return (usd ?? 0) > 0;
 }
@@ -977,15 +989,10 @@ function matchesOwes(choice, facts) {
 	return owesMoney(facts.toCollectUsd) === (choice === "anything");
 }
 var PAYMENT_FILTER_FLAGS = {
-	paid: [
-		"paid",
-		"paid_until",
-		"expiring"
-	],
 	written_off: ["written_off"],
 	unpaid: ["unpaid", "overdue"],
 	overdue: ["overdue"],
-	mixed: ["mixed"],
+	mixed: ["mixed", "partly_paid"],
 	not_due_yet: ["not_due_yet"],
 	expiring: ["expiring"],
 	expired: ["expired"]
@@ -994,7 +1001,11 @@ function matchesPayment(customer, status, payment) {
 	if (payment.length === 0) return true;
 	if (!customer.active || !customer.isRegular) return false;
 	const flags = customerFlags(status);
-	return payment.some((p) => p === "expired_today" ? isExpiredToday(status) : PAYMENT_FILTER_FLAGS[p].some((flag) => flags.includes(flag)));
+	return payment.some((p) => {
+		if (p === "expired_today") return isExpiredToday(status);
+		if (p === "paid") return isPaidCustomer(status);
+		return PAYMENT_FILTER_FLAGS[p].some((flag) => flags.includes(flag));
+	});
 }
 function isExpiredToday(status) {
 	return status?.prepaid?.state === "expired" && status.prepaid.days === 0;

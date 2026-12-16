@@ -25,6 +25,14 @@ function expiryReplacesStatus(status: CustomerStatus): boolean {
   return !!status.prepaid?.everyLine && SAID_BY_EXPIRY.includes(status.status);
 }
 
+// The Paid filter: owes nothing, said by the Paid pill or a paid-until one.
+export function isPaidCustomer(status: CustomerStatus | null): boolean {
+  if (!status || !SAID_BY_EXPIRY.includes(status.status)) return false;
+  if (status.status === "paid") return true;
+  const expiry = status.prepaid?.state;
+  return expiry === "paid_until" || expiry === "expiring";
+}
+
 // The money pill and the "Owes" filter both ask this, so they never disagree (#56).
 export function owesMoney(usd: number | undefined): boolean {
   return (usd ?? 0) > 0;

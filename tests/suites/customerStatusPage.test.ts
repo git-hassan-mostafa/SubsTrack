@@ -347,7 +347,7 @@ describe("pageCustomerStatuses — server filters equal the phone list", () => {
     expect(total({})).toBe(10);
     expect(total({ status: "active" })).toBe(9);
     expect(total({ status: "inactive" })).toBe(1);
-    expect(PAYMENTS.map((payment) => total({ payment: [payment] }))).toEqual([3, 2, 1, 2, 2]);
+    expect(PAYMENTS.map((payment) => total({ payment: [payment] }))).toEqual([3, 2, 2, 1, 2]);
     expect(total({ owes: "anything" })).toBe(4);
     expect(total({ owes: "debts" })).toBe(3);
     expect(total({ owes: "nothing" })).toBe(6);
