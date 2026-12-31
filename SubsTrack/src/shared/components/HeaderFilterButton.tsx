@@ -26,10 +26,11 @@ export function HeaderFilterButton({ filters, hideBranch = false }: Props) {
   return (
     <>
       <IconButton
-        icon="filter-outline"
+        compact
+        icon="options-outline"
         onPress={() => setOpen(true)}
         accessibilityLabel={t("filters.title")}
-        color={narrowed ? COLORS.primary : COLORS.gray700}
+        color={narrowed ? COLORS.primary : COLORS.ink}
         badge={narrowed}
       />
       <FiltersSheet

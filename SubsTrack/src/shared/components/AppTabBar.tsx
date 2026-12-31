@@ -1,11 +1,11 @@
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { CommonActions } from "expo-router/react-navigation";
 import { Text } from "@/src/shared/components/Text";
 import { PressableOpacity } from "@/src/shared/components/PressableOpacity";
 import { COLORS } from "@/src/shared/constants";
+import type { SwipeTabBarProps } from "@/src/shared/navigation/SwipeTabs";
 
 type Glyph = ComponentProps<typeof Ionicons>["name"];
 
@@ -16,9 +16,9 @@ export interface AppTab {
   iconOutline: Glyph;
 }
 
-export const TAB_BAR_HEIGHT = 80;
+export const TAB_BAR_HEIGHT = 68;
 
-interface Props extends BottomTabBarProps {
+interface Props extends SwipeTabBarProps {
   tabs: AppTab[];
 }
 
@@ -26,7 +26,7 @@ interface Props extends BottomTabBarProps {
 export function AppTabBar({ state, navigation, insets, tabs }: Props) {
   return (
     <View
-      className="flex-row bg-white border-t border-gray-100"
+      className="flex-row bg-white border-t border-hairline"
       style={{ height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }}
     >
       {tabs.map((tab) => {
@@ -63,23 +63,17 @@ export function AppTabBar({ state, navigation, insets, tabs }: Props) {
             accessibilityLabel={tab.label}
             className="flex-1 items-center justify-center gap-1"
           >
-            <PressableOpacity
-              onPress={onPress}
-              onLongPress={onLongPress}
-              importantForAccessibility="no"
-              containerClassName={`rounded-full ${focused ? "bg-primary-container" : ""}`}
-              className="w-16 h-8 items-center justify-center"
-            >
-              <Ionicons
-                name={focused ? tab.icon : tab.iconOutline}
-                size={24}
-                color={focused ? COLORS.onPrimaryContainer : COLORS.gray600}
-              />
-            </PressableOpacity>
+            <Ionicons
+              name={focused ? tab.icon : tab.iconOutline}
+              size={24}
+              color={focused ? COLORS.primary : COLORS.gray500}
+            />
             <Text
               fontWeight={focused ? "SemiBold" : "Medium"}
               numberOfLines={1}
-              className={`text-xs px-1 ${focused ? "text-gray-900" : "text-gray-600"}`}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              className={`text-xs ${focused ? "text-primary" : "text-gray-500"}`}
             >
               {tab.label}
             </Text>

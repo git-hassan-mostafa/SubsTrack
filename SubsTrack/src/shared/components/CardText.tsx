@@ -10,13 +10,15 @@ interface LineProps {
 
 export type CardAmountTone = "default" | "muted" | "danger";
 
+const TABULAR = { fontVariant: ["tabular-nums" as const] };
+
 const AMOUNT_TONE_CLASSES: Record<CardAmountTone, string> = {
-  default: "text-gray-900",
+  default: "text-ink",
   muted: "text-gray-400 line-through",
-  danger: "text-red-600",
+  danger: "text-danger",
 };
 
-/** The row's name — `className` carries LAYOUT only, never colour or size. */
+// the row's name; `className` carries LAYOUT only, never colour or size
 export function CardTitle({
   children,
   numberOfLines,
@@ -25,7 +27,7 @@ export function CardTitle({
   return (
     <Text
       fontWeight="SemiBold"
-      className={`text-base text-gray-900 ${className}`}
+      className={`text-[17px] leading-[26px] text-ink ${className}`}
       numberOfLines={numberOfLines}
     >
       {children}
@@ -33,7 +35,7 @@ export function CardTitle({
   );
 }
 
-/** The second line: what the row IS. Layout-only `className`. */
+// the second line: what the row IS
 export function CardSubtitle({
   children,
   numberOfLines,
@@ -41,7 +43,7 @@ export function CardSubtitle({
 }: LineProps) {
   return (
     <Text
-      className={`text-sm text-gray-600 ${className}`}
+      className={`text-sm text-gray-500 ${className}`}
       numberOfLines={numberOfLines}
     >
       {children}
@@ -49,7 +51,7 @@ export function CardSubtitle({
   );
 }
 
-/** The quietest line — when, who, or a figure's unit. Layout-only. */
+// the quietest line: when, who, or a figure's unit
 export function CardMeta({
   children,
   numberOfLines,
@@ -69,7 +71,7 @@ interface AmountProps extends LineProps {
   tone?: CardAmountTone;
 }
 
-/** Money on the row's trailing edge; `muted` is voided, `danger` is unpaid. */
+// money on the row's trailing edge; `muted` = voided, `danger` = unpaid
 export function CardAmount({
   children,
   tone = "default",
@@ -78,8 +80,9 @@ export function CardAmount({
 }: AmountProps) {
   return (
     <Text
-      fontWeight="Bold"
-      className={`text-base ${AMOUNT_TONE_CLASSES[tone]} ${className}`}
+      fontWeight="SemiBold"
+      className={`text-[17px] ${AMOUNT_TONE_CLASSES[tone]} ${className}`}
+      style={TABULAR}
       numberOfLines={numberOfLines}
     >
       {children}
@@ -89,17 +92,12 @@ export function CardAmount({
 
 interface CardChipsProps {
   children: ReactNode;
-  reserveSpace?: boolean;
 }
 
-/** The card's flag row — always the LAST line of the body, never beside a title. */
-export function CardChips({ children, reserveSpace = false }: CardChipsProps) {
+// the row's status words, side by side
+export function CardChips({ children }: CardChipsProps) {
   return (
-    <View
-      className={`mt-1 flex-row flex-wrap items-center gap-1 ${
-        reserveSpace ? "min-h-6" : ""
-      }`}
-    >
+    <View className="flex-row flex-wrap items-center gap-x-3">
       {children}
     </View>
   );

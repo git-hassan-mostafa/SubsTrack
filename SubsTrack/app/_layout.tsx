@@ -25,6 +25,10 @@ configurePhone();
 export default function RootLayout() {
   const [i18nReady, setI18nReady] = useState(false);
   const [fontsLoaded, fontsError] = Font.useFonts({
+    "Inter-Regular": require("../assets/fonts/Inter-Regular.ttf"),
+    "Inter-Medium": require("../assets/fonts/Inter-Medium.ttf"),
+    "Inter-SemiBold": require("../assets/fonts/Inter-SemiBold.ttf"),
+    "Inter-Bold": require("../assets/fonts/Inter-Bold.ttf"),
     Cairo: require("../assets/fonts/Cairo-Regular.ttf"),
     "Cairo-Medium": require("../assets/fonts/Cairo-Medium.ttf"),
     "Cairo-SemiBold": require("../assets/fonts/Cairo-SemiBold.ttf"),

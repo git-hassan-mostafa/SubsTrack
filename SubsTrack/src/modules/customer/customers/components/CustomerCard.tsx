@@ -3,13 +3,14 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 import {
+  CardAmount,
   CardChips,
-  CardMeta,
+  CardSubtitle,
   CardTitle,
 } from "@/src/shared/components/CardText";
 import type { TFunction } from "i18next";
 import type { Customer, CustomerStatus } from "@shared/core/types";
-import { COLORS } from "../../../../shared/constants";
+import { COLORS } from "@/src/shared/constants";
 import { EntityCard } from "@/src/shared/components/EntityCard";
 import { Chip, type ChipTone } from "@/src/shared/components/Chip";
 import { planSummary as linesSummary } from "@shared/modules/customer/customer-plans/utils/lineLabel";
@@ -41,7 +42,7 @@ function expiryLabel(t: TFunction, s: CustomerStatus | null): string {
 }
 
 const PILL_STYLES: Record<
-  Exclude<CustomerPill, "to_collect">,
+  CustomerPill,
   {
     label: (t: TFunction, s: CustomerStatus | null) => string;
     tone: ChipTone;
@@ -103,24 +104,36 @@ const PILL_STYLES: Record<
     label: expiryLabel,
     tone: "gray",
   },
+  to_collect: {
+    label: (t) => t("customers.to_collect"),
+    tone: "amber",
+  },
 };
 
-// The pill rule is Shared customerPills; only the look is decided here.
+const WHY_OWED: CustomerPill[] = ["overdue", "unpaid", "partly_paid"];
+
+// the word saying why money is owed comes first and colours the avatar
 function buildChips(
   customer: Customer,
   status: CustomerStatus | null,
-  toCollectLabel: string | null,
+  owes: boolean,
   t: TFunction,
 ): CardChip[] {
-  return customerPills(customer, status, toCollectLabel !== null).map((pill) =>
-    pill === "to_collect"
-      ? { key: pill, text: `${t("customers.to_collect")} ${toCollectLabel}`, tone: "orange" }
-      : {
-          key: pill,
-          text: PILL_STYLES[pill].label(t, status),
-          tone: PILL_STYLES[pill].tone,
-        },
-  );
+  const pills = customerPills(customer, status, owes);
+  const why = WHY_OWED.find((pill) => pills.includes(pill)) ?? "to_collect";
+  const others = pills.filter((pill) => pill !== why && pill !== "to_collect");
+  const ordered = owes ? [why, ...others] : pills;
+  return ordered.map((pill) => ({
+    key: pill,
+    text: PILL_STYLES[pill].label(t, status),
+    tone: PILL_STYLES[pill].tone,
+  }));
+}
+
+// isolated left-to-right, or Arabic text flips the phone's digit groups
+function subtitleOf(plans: string, phone: string | null): string {
+  const phoneText = phone ? `\u2066${phone}\u2069` : "";
+  return [plans, phoneText].filter(Boolean).join(" · ");
 }
 
 export const CustomerCard = memo(function CustomerCard({
@@ -138,13 +151,14 @@ export const CustomerCard = memo(function CustomerCard({
 }: Props) {
   const { t } = useTranslation();
 
-  const planSummary = linesSummary(customer, t);
+  const subtitle = subtitleOf(linesSummary(customer, t), customer.phoneNumber);
 
-  const chips = buildChips(customer, status, toCollectLabel, t);
+  const chips = buildChips(customer, status, toCollectLabel !== null, t);
 
   return (
     <EntityCard
       avatarName={customer.name}
+      avatarTone={chips[0]?.tone ?? "gray"}
       onPress={() => onPress(customer)}
       onMenu={() => onMenu(customer)}
       menuLoading={menuLoading}
@@ -155,34 +169,33 @@ export const CustomerCard = memo(function CustomerCard({
         onEnterSelection ? () => onEnterSelection(customer) : undefined
       }
     >
-      <View className="flex-1 me-2">
-        <View className="flex-row items-center">
+      <View className="flex-1">
+        <View className="flex-row items-center gap-3">
           <CardTitle className="flex-1" numberOfLines={1}>
             {customer.name}
           </CardTitle>
-          <CardMeta>{planSummary}</CardMeta>
+          {toCollectLabel ? (
+            <CardAmount numberOfLines={1}>{toCollectLabel}</CardAmount>
+          ) : null}
         </View>
-        {!!customer.phoneNumber && (
-          <View className="flex-row items-center mt-1">
-            <Ionicons name="call" size={12} color={COLORS.gray400} />
-            <CardMeta className="ms-1" numberOfLines={1}>
-              {customer.phoneNumber}
-            </CardMeta>
-          </View>
-        )}
+        {subtitle ? (
+          <CardSubtitle numberOfLines={1}>{subtitle}</CardSubtitle>
+        ) : null}
+        {chips.length > 0 ? (
+          <CardChips>
+            {chips.map((chip) => (
+              <Chip key={chip.key} text={chip.text} tone={chip.tone} />
+            ))}
+          </CardChips>
+        ) : null}
         {assignedLabel ? (
-          <View className="flex-row items-center mt-1">
-            <Ionicons name="person" size={12} color={COLORS.gray400} />
-            <CardMeta className="ms-1" numberOfLines={1}>
+          <View className="flex-row items-center">
+            <Ionicons name="person-outline" size={12} color={COLORS.gray500} />
+            <CardSubtitle className="ms-1 flex-1" numberOfLines={1}>
               {assignedLabel}
-            </CardMeta>
+            </CardSubtitle>
           </View>
         ) : null}
-        <CardChips reserveSpace>
-          {chips.map((chip) => (
-            <Chip key={chip.key} text={chip.text} tone={chip.tone} />
-          ))}
-        </CardChips>
       </View>
     </EntityCard>
   );

@@ -17,7 +17,7 @@ import {
   type ActionMenuItem,
 } from "@/src/shared/components/ActionMenu";
 import { useDebounce } from "@shared/shared/hooks/useDebounce";
-import { COLORS } from "@/src/shared/constants";
+import { COLORS, LIST_CONTENT } from "@/src/shared/constants";
 import type { Collection, Customer, CustomerStatus } from "@shared/core/types";
 import {
   useSendInvoice,
@@ -447,11 +447,7 @@ export function CustomerListScreen() {
         {...KEYBOARD_SAFE_LIST}
         data={filtered}
         keyExtractor={(c) => c.id}
-        contentContainerStyle={{
-          padding: 16,
-          paddingBottom: 96,
-          flexGrow: 1,
-        }}
+        contentContainerStyle={LIST_CONTENT}
         refreshControl={
           <RefreshControl
             refreshing={loading}

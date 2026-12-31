@@ -22,11 +22,11 @@ export function MonthSectionHeader({
 }) {
   return (
     <View
-      className={`bg-gray-50 pb-2 flex-row items-baseline justify-between ${
+      className={`px-6 pb-2 flex-row items-baseline justify-between ${
         first ? "pt-2" : "pt-5"
       }`}
     >
-      <Text fontWeight="SemiBold" className="text-sm text-gray-700">
+      <Text fontWeight="SemiBold" className="text-sm text-gray-600">
         {title}
         {count ? <Text className="text-sm text-gray-500">{` (${count})`}</Text> : null}
       </Text>
@@ -43,7 +43,7 @@ export function MonthSectionHeader({
           ))}
         </View>
       ) : total ? (
-        <Text fontWeight="SemiBold" className="text-sm text-gray-600">
+        <Text fontWeight="SemiBold" className="text-sm text-ink">
           {total}
         </Text>
       ) : null}

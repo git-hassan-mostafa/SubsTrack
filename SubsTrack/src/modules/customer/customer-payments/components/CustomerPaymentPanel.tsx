@@ -5,10 +5,9 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { GestureDetector } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
 import { PressableOpacity } from "@/src/shared/components/PressableOpacity";
-import { useHorizontalSwipe } from "@/src/shared/hooks/useHorizontalSwipe";
+import { SwipeStepper } from "@/src/shared/components/pager/SwipeStepper";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text } from "@/src/shared/components/Text";
@@ -138,11 +137,6 @@ export function CustomerPaymentPanel({
 
   useSelectionBackHandler(selection.active, selection.clear);
 
-  const yearSwipe = useHorizontalSwipe({
-    onNext: () => grid.stepYear(1),
-    onPrev: () => grid.stepYear(-1),
-  });
-
   const menuActions: ActionMenuItem[] = menuEntry
     ? toActionMenuItems(grid.menuItems(menuEntry), t, {
         icons: MENU_ICONS,
@@ -231,127 +225,133 @@ export function CustomerPaymentPanel({
         </View>
       )}
 
-      <GestureDetector gesture={yearSwipe}>
-        <View className={`${CARD_SURFACE} mx-4 mt-3 overflow-hidden`}>
-          <View className="relative">
-            <View className="px-4 pt-4 pb-2">
-              {selectedLine ? (
-                <View className="mb-1 flex-row items-baseline">
-                  <Text
-                    fontWeight="SemiBold"
-                    className="text-sm text-gray-700 shrink"
-                    numberOfLines={1}
-                  >
-                    {lineLabel(selectedLine, t("common.no_plan"))}
-                    {selectedLine.active
-                      ? ""
-                      : ` · ${t("subscriptions.cancelled")}`}
-                  </Text>
-                  {grid.priceLabel ? (
-                    <Text
-                      className="text-xs text-gray-400 ms-2"
-                      numberOfLines={1}
-                    >
-                      · {grid.priceLabel}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-              {grid.paidUntilLabel || grid.payUntil.available ? (
-                <View className="mb-1 flex-row items-center justify-between gap-2">
-                  <Text
-                    fontWeight="SemiBold"
-                    className="text-xs text-gray-600 shrink"
-                    numberOfLines={1}
-                  >
-                    {grid.paidUntilLabel}
-                  </Text>
-                  {grid.payUntil.available ? (
-                    <PressableOpacity
-                      onPress={grid.payUntil.start}
-                      containerClassName="rounded-full bg-primary-container"
-                      className="min-h-10 px-3 py-2 flex-row items-center"
-                    >
-                      <Ionicons
-                        name="calendar-outline"
-                        size={16}
-                        color={COLORS.primary}
-                      />
-                      <Text
-                        fontWeight="SemiBold"
-                        className="text-sm text-primary ms-1.5"
-                      >
-                        {t("payments.pay_until")}
-                      </Text>
-                    </PressableOpacity>
-                  ) : null}
-                </View>
-              ) : null}
-
-              <View className="flex-row items-center justify-between">
-                <Text fontWeight="Bold" className="text-2xl text-gray-900">
-                  {year}
+      <View className={`${CARD_SURFACE} mx-4 mt-3 overflow-hidden`}>
+        <View className="relative">
+          <View className="px-4 pt-4 pb-2">
+            {selectedLine ? (
+              <View className="mb-1 flex-row items-baseline">
+                <Text
+                  fontWeight="SemiBold"
+                  className="text-sm text-gray-700 shrink"
+                  numberOfLines={1}
+                >
+                  {lineLabel(selectedLine, t("common.no_plan"))}
+                  {selectedLine.active
+                    ? ""
+                    : ` · ${t("subscriptions.cancelled")}`}
                 </Text>
-                <View className="flex-row gap-2">
-                  <PressableOpacity
-                    onPress={() => grid.stepYear(-1)}
-                    disabled={year <= grid.minYear}
-                    containerClassName={`rounded-full bg-primary-container ${
-                      year <= grid.minYear ? "opacity-40" : ""
-                    }`}
-                    className="w-10 h-10 items-center justify-center"
+                {grid.priceLabel ? (
+                  <Text
+                    className="text-xs text-gray-400 ms-2"
+                    numberOfLines={1}
                   >
-                    <DirectionalIcon
-                      name="chevron-back"
-                      size={20}
-                      color={COLORS.primary}
-                    />
-                  </PressableOpacity>
-                  <PressableOpacity
-                    onPress={() => grid.stepYear(1)}
-                    containerClassName="rounded-full bg-primary-container"
-                    className="w-10 h-10 items-center justify-center"
-                  >
-                    <DirectionalIcon
-                      name="chevron-forward"
-                      size={20}
-                      color={COLORS.primary}
-                    />
-                  </PressableOpacity>
-                </View>
-              </View>
-              <View className="flex-row items-center flex-wrap mt-1.5 gap-1.5">
-                <SummaryChip
-                  value={String(grid.summary.paid)}
-                  label={t("customers.year_paid")}
-                />
-                <SummaryChip
-                  value={String(grid.summary.unpaid)}
-                  label={t("customers.year_unpaid")}
-                />
-                {grid.summary.skipped > 0 ? (
-                  <SummaryChip
-                    value={String(grid.summary.skipped)}
-                    label={t("payments.skip.skipped_label")}
-                  />
+                    · {grid.priceLabel}
+                  </Text>
                 ) : null}
-                <SummaryChip
-                  value={grid.collectedLabel}
-                  label={t("customers.year_collected")}
-                />
-              </View>
-            </View>
-            {selection.active ? (
-              <View className="absolute inset-0 bg-white px-2 justify-center border-b border-gray-100">
-                <InlineSelectionToolbar
-                  count={selection.count}
-                  actions={selectionActions}
-                  onClose={selection.clear}
-                />
               </View>
             ) : null}
-          </View>
+            {grid.paidUntilLabel || grid.payUntil.available ? (
+              <View className="mb-1 flex-row items-center justify-between gap-2">
+                <Text
+                  fontWeight="SemiBold"
+                  className="text-xs text-gray-600 shrink"
+                  numberOfLines={1}
+                >
+                  {grid.paidUntilLabel}
+                </Text>
+                {grid.payUntil.available ? (
+                  <PressableOpacity
+                    onPress={grid.payUntil.start}
+                    containerClassName="rounded-full bg-primary-container"
+                    className="min-h-10 px-3 py-2 flex-row items-center"
+                  >
+                    <Ionicons
+                      name="calendar-outline"
+                      size={16}
+                      color={COLORS.primary}
+                    />
+                    <Text
+                      fontWeight="SemiBold"
+                      className="text-sm text-primary ms-1.5"
+                    >
+                      {t("payments.pay_until")}
+                    </Text>
+                  </PressableOpacity>
+                ) : null}
+              </View>
+            ) : null}
 
+            <View className="flex-row items-center justify-between">
+              <Text fontWeight="Bold" className="text-2xl text-gray-900">
+                {year}
+              </Text>
+              <View className="flex-row gap-2">
+                <PressableOpacity
+                  onPress={() => grid.stepYear(-1)}
+                  disabled={year <= grid.minYear}
+                  containerClassName={`rounded-full bg-primary-container ${
+                    year <= grid.minYear ? "opacity-40" : ""
+                  }`}
+                  className="w-10 h-10 items-center justify-center"
+                >
+                  <DirectionalIcon
+                    name="chevron-back"
+                    size={20}
+                    color={COLORS.primary}
+                  />
+                </PressableOpacity>
+                <PressableOpacity
+                  onPress={() => grid.stepYear(1)}
+                  containerClassName="rounded-full bg-primary-container"
+                  className="w-10 h-10 items-center justify-center"
+                >
+                  <DirectionalIcon
+                    name="chevron-forward"
+                    size={20}
+                    color={COLORS.primary}
+                  />
+                </PressableOpacity>
+              </View>
+            </View>
+            <View className="flex-row items-center flex-wrap mt-1.5 gap-1.5">
+              <SummaryChip
+                value={String(grid.summary.paid)}
+                label={t("customers.year_paid")}
+              />
+              <SummaryChip
+                value={String(grid.summary.unpaid)}
+                label={t("customers.year_unpaid")}
+              />
+              {grid.summary.skipped > 0 ? (
+                <SummaryChip
+                  value={String(grid.summary.skipped)}
+                  label={t("payments.skip.skipped_label")}
+                />
+              ) : null}
+              <SummaryChip
+                value={grid.collectedLabel}
+                label={t("customers.year_collected")}
+              />
+            </View>
+          </View>
+          {selection.active ? (
+            <View className="absolute inset-0 bg-white px-2 justify-center border-b border-gray-100">
+              <InlineSelectionToolbar
+                count={selection.count}
+                actions={selectionActions}
+                onClose={selection.clear}
+              />
+            </View>
+          ) : null}
+        </View>
+
+        <SwipeStepper
+          stepKey={year}
+          canPrev={year > grid.minYear}
+          canNext
+          onStep={grid.stepYear}
+          enabled={!selection.active}
+        >
           {grid.gridPending ? (
             <View className="h-40 items-center justify-center">
               <ActivityIndicator color={COLORS.primary} />
@@ -371,8 +371,8 @@ export function CustomerPaymentPanel({
               onCellLongPress={selection.start}
             />
           )}
-        </View>
-      </GestureDetector>
+        </SwipeStepper>
+      </View>
 
       {banner ? (
         <View className="mx-4 mt-3 bg-red-50 rounded-2xl ps-4 pe-3 py-3 flex-row items-center">

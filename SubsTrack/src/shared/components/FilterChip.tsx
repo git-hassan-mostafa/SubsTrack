@@ -13,7 +13,7 @@ interface Props {
   disabled?: boolean;
 }
 
-// Material 3 filter chip: tonal when picked, outlined otherwise
+// logo blue when picked, plain grey otherwise
 export function FilterChip({
   label,
   active,
@@ -28,19 +28,19 @@ export function FilterChip({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected: active, disabled }}
-      containerClassName={`rounded-full border ${
+      containerClassName={`rounded-full ${
         disabled
-          ? "bg-gray-50 border-gray-200 opacity-50"
+          ? "bg-gray-100 opacity-50"
           : active
-            ? "bg-primary-container border-primary-container"
-            : "bg-white border-gray-300"
+            ? "bg-primary"
+            : "bg-gray-100"
       }`}
-      className="h-8 px-3.5 flex-row items-center gap-x-1.5"
+      className="h-9 px-4 flex-row items-center gap-x-1.5"
     >
       {leading}
       <Text
         fontWeight="Medium"
-        className={`text-sm ${active ? "text-primary-on-container" : "text-gray-700"}`}
+        className={`text-sm ${active ? "text-white" : "text-gray-700"}`}
         numberOfLines={1}
       >
         {label}
@@ -49,7 +49,7 @@ export function FilterChip({
         <Ionicons
           name="chevron-down"
           size={14}
-          color={active ? COLORS.onPrimaryContainer : COLORS.gray500}
+          color={active ? COLORS.white : COLORS.gray500}
         />
       ) : null}
     </PressableOpacity>

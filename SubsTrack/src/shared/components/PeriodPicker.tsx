@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Text } from "@/src/shared/components/Text";
 import { FilterChip } from "./FilterChip";
+import { SwipeSafeScrollView } from "./pager/SwipeSafeScrollView";
 import { DatePickerInput } from "./DatePickerInput";
 import { formatDate } from "@shared/core/utils/date";
 import {
@@ -11,6 +12,8 @@ import {
   type PeriodPreset,
   type ReportPeriod,
 } from "@shared/core/utils/dateRange";
+
+const CHIPS_ROW = { gap: 8, paddingHorizontal: 24 } as const;
 
 interface Props {
   value: ReportPeriod;
@@ -33,10 +36,9 @@ export function PeriodPicker({ value, onChange }: Props) {
 
   return (
     <View>
-      <ScrollView
-        horizontal
+      <SwipeSafeScrollView
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-2 px-4"
+        contentContainerStyle={CHIPS_ROW}
       >
         {PERIOD_PRESETS.map((preset) => (
           <FilterChip
@@ -46,10 +48,10 @@ export function PeriodPicker({ value, onChange }: Props) {
             onPress={() => pick(preset)}
           />
         ))}
-      </ScrollView>
+      </SwipeSafeScrollView>
 
       {customOpen ? (
-        <View className="flex-row items-center gap-2 px-4 mt-2">
+        <View className="flex-row items-center gap-2 px-6 mt-2">
           <View className="flex-1">
             <DatePickerInput
               value={value.fromDate}
@@ -81,7 +83,7 @@ export function PeriodPicker({ value, onChange }: Props) {
           </View>
         </View>
       ) : (
-        <Text className="text-xs text-gray-400 px-4 mt-2">
+        <Text className="text-[13px] text-gray-500 px-6 mt-2">
           {formatDate(value.fromDate)} — {formatDate(value.toDate)}
         </Text>
       )}

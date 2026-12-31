@@ -20,7 +20,7 @@ export function ListGroup({ label, children, className = "mx-4 mb-5" }: Props) {
       <View className={`${CARD_SURFACE} overflow-hidden`}>
         {rows.map((row, index) => (
           <Fragment key={index}>
-            {index > 0 ? <View className="h-px bg-gray-100 mx-4" /> : null}
+            {index > 0 ? <View className="h-px bg-hairline mx-4" /> : null}
             {row}
           </Fragment>
         ))}

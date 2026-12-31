@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { GestureDetector } from "react-native-gesture-handler";
+import { useSharedValue } from "react-native-reanimated";
 import { Screen } from "@/src/shared/components/Screen";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/src/shared/components/PageHeader";
-import { useSwipeableTabs } from "@/src/shared/hooks/useSwipeableTabs";
+import { SwipePager } from "@/src/shared/components/pager/SwipePager";
 import { PeriodPicker } from "@/src/shared/components/PeriodPicker";
 import { ResponsiveContainer } from "@/src/shared/components/ResponsiveContainer";
 import {
@@ -21,11 +21,7 @@ import { MoneyReport } from "./sections/MoneyReport";
 import { DebtsReport } from "./sections/DebtsReport";
 import { useReportExport } from "../hooks/useReportExport";
 
-/**
- * The Reports tab (admin-only — the tab itself is hidden for other roles).
- * Owns the page chrome: period, section switcher and export. Each section owns
- * its own cards and drill-downs.
- */
+// admin-only: the tab itself is hidden for other roles
 export function ReportsScreen() {
   const { t } = useTranslation();
   const currencies = useCurrencySlice((s) => s.items);
@@ -65,11 +61,10 @@ export function ReportsScreen() {
     [t],
   );
 
-  const { swipe, tabsProps } = useSwipeableTabs({
-    segments,
-    value: section,
-    onChange: setSection,
-  });
+  const at = segments.findIndex((seg) => seg.key === section);
+  const position = useSharedValue(at);
+
+  const openSection = (next: SectionKey) => void setSection(next);
 
   const data = section === "money" ? money : debts;
 
@@ -77,6 +72,41 @@ export function ReportsScreen() {
     setExportError(null);
     const ok = await exportSection(section, period, money, debts, currencies);
     if (!ok) setExportError(t("reports.export_failed"));
+  };
+
+  const clearErrors = () => {
+    setExportError(null);
+    clearError();
+  };
+
+  const renderSection = (key: string) => {
+    const shown = key === section;
+    const held = key === "money" ? money : debts;
+    const failure = shown ? (exportError ?? error) : null;
+    return (
+      <ReportSection
+        loading={(shown && loading) || (!held && !failure)}
+        error={failure}
+        onClearError={clearErrors}
+        onRefresh={refresh}
+        empty={!held}
+      >
+        {key === "money" && money ? (
+          <MoneyReport
+            data={money}
+            currencies={currencies}
+            displayCurrency={displayCurrency}
+          />
+        ) : null}
+        {key === "debts" && debts ? (
+          <DebtsReport
+            data={debts}
+            currencies={currencies}
+            displayCurrency={displayCurrency}
+          />
+        ) : null}
+      </ReportSection>
+    );
   };
 
   return (
@@ -100,43 +130,24 @@ export function ReportsScreen() {
       <ResponsiveContainer>
         <View className="py-3 gap-3">
           <PeriodPicker value={period} onChange={setPeriod} />
-          <View className="px-4">
-            <SegmentedTabs<SectionKey> {...tabsProps} />
+          <View className="px-6">
+            <SegmentedTabs<SectionKey>
+              value={section}
+              onChange={openSection}
+              segments={segments}
+              position={position}
+            />
           </View>
         </View>
       </ResponsiveContainer>
 
-      {/* Before the first answer arrives there is no data AND no error — that is
-          still loading, not an empty period. */}
-      <GestureDetector gesture={swipe}>
-        <View className="flex-1">
-          <ReportSection
-            loading={loading || (!data && !error)}
-            error={exportError ?? error}
-            onClearError={() => {
-              setExportError(null);
-              clearError();
-            }}
-            onRefresh={refresh}
-            empty={!data}
-          >
-            {section === "money" && money ? (
-              <MoneyReport
-                data={money}
-                currencies={currencies}
-                displayCurrency={displayCurrency}
-              />
-            ) : null}
-            {section === "debts" && debts ? (
-              <DebtsReport
-                data={debts}
-                currencies={currencies}
-                displayCurrency={displayCurrency}
-              />
-            ) : null}
-          </ReportSection>
-        </View>
-      </GestureDetector>
+      <SwipePager
+        pages={segments.map((seg) => seg.key)}
+        index={at}
+        onIndexChange={(next) => openSection(segments[next].key)}
+        renderPage={renderSection}
+        position={position}
+      />
     </Screen>
   );
 }

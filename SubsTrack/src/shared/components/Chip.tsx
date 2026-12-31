@@ -6,20 +6,20 @@ export type ChipTone = Tone;
 export type ChipSize = "sm" | "md";
 
 const TONE_CLASSES: Record<ChipTone, string> = {
-  emerald: "bg-emerald-50 text-emerald-700",
-  amber: "bg-amber-50 text-amber-700",
-  red: "bg-red-50 text-red-700",
-  orange: "bg-orange-50 text-orange-700",
-  sky: "bg-sky-50 text-sky-700",
-  gray: "bg-gray-100 text-gray-600",
-  indigo: "bg-indigo-50 text-indigo-700",
-  teal: "bg-teal-50 text-teal-700",
-  violet: "bg-violet-50 text-violet-700",
+  emerald: "text-success",
+  amber: "text-amber-700",
+  red: "text-danger",
+  orange: "text-orange-700",
+  sky: "text-sky-700",
+  gray: "text-gray-500",
+  indigo: "text-primary",
+  teal: "text-teal-700",
+  violet: "text-violet-700",
 };
 
 const SIZE_CLASSES: Record<ChipSize, string> = {
-  sm: "rounded-full px-2 py-0.5 text-xs",
-  md: "rounded-full px-3 py-1 text-sm",
+  sm: "text-sm",
+  md: "text-base",
 };
 
 interface Props {
@@ -28,11 +28,11 @@ interface Props {
   size?: ChipSize;
 }
 
-/** The pill a card or sheet wears to say ONE fact; colours live in a table. */
+// a coloured word saying ONE fact, with no pill drawn around it
 export function Chip({ text, tone, size = "sm" }: Props) {
   return (
     <Text
-      fontWeight={size === "md" ? "SemiBold" : "Medium"}
+      fontWeight="Medium"
       className={`${SIZE_CLASSES[size]} ${TONE_CLASSES[tone]}`}
       numberOfLines={1}
     >

@@ -8,10 +8,18 @@ import {
   type QuickActionKey,
 } from "@shared/shared/lib/quickActions";
 import { QUICK_ACTION_ICONS } from "@/src/shared/lib/quickActionIcons";
+import { COLORS } from "@/src/shared/constants";
 
 const SHORTCUTS = ["collect", "customer", "sale", "expense"] as const;
 
 type Shortcut = (typeof SHORTCUTS)[number];
+
+const SHORTCUT_BG: Record<Shortcut, string> = {
+  collect: "bg-success",
+  customer: "bg-primary",
+  sale: "bg-violet-600",
+  expense: "bg-warning",
+};
 
 function isShortcut(
   item: QuickActionItem,
@@ -32,11 +40,13 @@ export function QuickActionButtons({ isAdmin }: Props) {
     .filter((item) => !item.disabled);
 
   return (
-    <View className="flex-row mx-2 mb-4">
+    <View className="flex-row mx-3 mb-5">
       {items.map((item) => (
         <RoundAction
           key={item.key}
           size={56}
+          color={COLORS.white}
+          bgClassName={SHORTCUT_BG[item.key]}
           icon={QUICK_ACTION_ICONS[item.key]}
           label={t(item.labelKey)}
           onPress={() => openQuickAction(item.key)}
