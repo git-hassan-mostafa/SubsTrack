@@ -58,7 +58,7 @@ export function SelectionBar({
       ) : null}
       <Text
         fontWeight="SemiBold"
-        className="text-[22px] text-gray-900 ms-1"
+        className="text-xl text-ink ms-1"
         numberOfLines={1}
         accessibilityLabel={t("common.selected_count", { count })}
       >
@@ -96,7 +96,7 @@ export function SelectionBar({
 
   return (
     <View
-      className={`flex-row items-center ps-1 pe-1 py-1 min-h-16 bg-primary-container ${className}`}
+      className={`flex-row items-center min-h-14 ${className}`}
     >
       {leading}
       {actionRow}

@@ -102,7 +102,7 @@ export function TransactionsScreen() {
         {...tools}
       />
       <ResponsiveContainer>
-        <View className="px-4 py-3">
+        <View className="px-6">
           <SegmentedTabs<TransactionsTab> {...tabsProps} />
         </View>
         {exportError ? (

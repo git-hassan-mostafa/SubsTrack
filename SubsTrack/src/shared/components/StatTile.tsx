@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/src/shared/components/Text";
 import type { Tone as SharedTone } from "@shared/shared/lib/tone";
-import { CARD_SURFACE, COLORS } from "@/src/shared/constants";
+import { COLORS } from "@/src/shared/constants";
 
 export type StatTone = "default" | "danger" | "success" | "warning" | "primary";
 
@@ -28,42 +28,53 @@ export const STAT_TONE: Record<SharedTone, StatTone> = {
   gray: "default",
 };
 
-const valueColor: Record<Tone, string> = {
-  default: "text-gray-900",
-  danger: "text-danger",
-  success: "text-success",
-  warning: "text-warning",
-  primary: "text-primary",
+const TILE_BG: Record<Tone, string> = {
+  default: "bg-gray-50",
+  danger: "bg-red-50",
+  success: "bg-success-light",
+  warning: "bg-warning-light",
+  primary: "bg-primary-container",
 };
 
-const iconColor: Record<Tone, string> = {
-  default: COLORS.gray400,
+const ICON_COLOR: Record<Tone, string> = {
+  default: COLORS.gray600,
   danger: COLORS.danger,
   success: COLORS.success,
   warning: COLORS.warning,
   primary: COLORS.primary,
 };
 
-// the one stat building block for the dashboard and reports grids
+const TABULAR = { fontVariant: ["tabular-nums" as const] };
+
+// one figure on a softly coloured tile, for the dashboard and reports grids
 export function StatTile({ label, value, sub, tone = "default", icon }: Props) {
   return (
-    <View className={`${CARD_SURFACE} flex-1 p-4`}>
-      <View className="flex-row items-center gap-2 mb-2">
-        {icon ? (
-          <Ionicons name={icon} size={16} color={iconColor[tone]} />
-        ) : null}
+    <View className={`flex-1 rounded-3xl p-4 ${TILE_BG[tone]}`}>
+      <View className="flex-row items-center gap-2">
         <Text
-          fontWeight="Medium"
-          className="flex-1 text-sm text-gray-600"
+          fontWeight="Bold"
+          className="flex-1 text-2xl text-ink"
+          style={TABULAR}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
         >
-          {label}
+          {value}
         </Text>
+        {icon ? (
+          <View className="w-9 h-9 rounded-full bg-white items-center justify-center">
+            <Ionicons name={icon} size={18} color={ICON_COLOR[tone]} />
+          </View>
+        ) : null}
       </View>
-      <Text fontWeight="Bold" className={`text-2xl mb-0.5 ${valueColor[tone]}`}>
-        {value}
+      <Text
+        fontWeight="Medium"
+        className="text-sm text-ink mt-1"
+        numberOfLines={2}
+      >
+        {label}
       </Text>
-      {sub ? <Text className="text-xs text-gray-500">{sub}</Text> : null}
+      {sub ? <Text className="text-[13px] text-gray-600">{sub}</Text> : null}
     </View>
   );
 }

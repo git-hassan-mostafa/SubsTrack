@@ -22,7 +22,7 @@ export default function SearchTextBox({
 
   const { t } = useTranslation();
   return (
-    <View className="flex-row items-center bg-gray-200/70 rounded-full ps-4 pe-3 min-h-12">
+    <View className="flex-row items-center bg-white border border-hairline rounded-full ps-4 pe-3 min-h-12">
       <Ionicons name="search-outline" size={20} color={COLORS.gray500} />
       <AppTextInput
         containerClassName="flex-1 ms-3"

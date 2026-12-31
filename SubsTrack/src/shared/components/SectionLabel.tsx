@@ -9,7 +9,7 @@ interface Props {
 // sentence case on purpose: an all-caps label reads as a web page
 export function SectionLabel({ children, className = "mb-2 px-1" }: Props) {
   return (
-    <Text fontWeight="SemiBold" className={`text-sm text-gray-600 ${className}`}>
+    <Text fontWeight="SemiBold" className={`text-base text-ink ${className}`}>
       {children}
     </Text>
   );

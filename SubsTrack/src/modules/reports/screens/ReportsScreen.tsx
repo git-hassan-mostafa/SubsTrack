@@ -100,7 +100,7 @@ export function ReportsScreen() {
       <ResponsiveContainer>
         <View className="py-3 gap-3">
           <PeriodPicker value={period} onChange={setPeriod} />
-          <View className="px-4">
+          <View className="px-6">
             <SegmentedTabs<SectionKey> {...tabsProps} />
           </View>
         </View>

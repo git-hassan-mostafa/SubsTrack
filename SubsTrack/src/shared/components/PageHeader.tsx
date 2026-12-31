@@ -26,7 +26,7 @@ export interface PageHeaderSelection {
   onToggleAll?: () => void;
 }
 
-/** A screen-specific icon button in the header, next to the quick-actions menu. */
+// a screen's own icon button, drawn before the quick-actions menu
 export interface PageHeaderIconAction {
   key: string;
   group?: ActionGroup;
@@ -87,89 +87,103 @@ export function PageHeader({
 
   const covered = selecting || searching;
 
+  const heading = (
+    <Text
+      fontWeight="Bold"
+      className="text-[28px] leading-[40px] text-ink"
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.7}
+    >
+      {title}
+    </Text>
+  );
+
   return (
-    <View className="relative">
-      <View
-        className={`flex-row items-center ${showBack ? "ps-1" : "ps-4"} pe-1 py-1 min-h-16 bg-gray-50 ${
-          covered ? "opacity-0" : ""
-        }`}
-        pointerEvents={covered ? "none" : "auto"}
-      >
-        {showBack ? (
-          <PressableOpacity
-            onPress={onBack}
-            ripple="borderless"
-            accessibilityRole="button"
-            accessibilityLabel={t("common.go_back")}
-            className="w-12 h-12 items-center justify-center me-1"
-          >
-            <DirectionalIcon
-              name="arrow-back"
-              size={24}
-              color={COLORS.gray900}
-            />
-          </PressableOpacity>
-        ) : null}
-        <View className="flex-1 min-w-0 me-1">
-          <Text
-            fontWeight="SemiBold"
-            className="text-[22px] text-gray-900"
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text className="text-sm text-gray-500" numberOfLines={1}>
-              {subtitle}
-            </Text>
+    <View className="pt-2 pb-1">
+      <View className="min-h-14 justify-center">
+        <View
+          className={`flex-row items-center ${showBack ? "ps-3" : "ps-6"} pe-3 ${
+            covered ? "opacity-0" : ""
+          }`}
+          pointerEvents={covered ? "none" : "auto"}
+        >
+          {showBack ? (
+            <PressableOpacity
+              onPress={onBack}
+              ripple="borderless"
+              accessibilityRole="button"
+              accessibilityLabel={t("common.go_back")}
+              className="w-12 h-12 items-center justify-center"
+            >
+              <DirectionalIcon
+                name="arrow-back"
+                size={24}
+                color={COLORS.ink}
+              />
+            </PressableOpacity>
           ) : null}
+          <View className="flex-1 min-w-0">{showBack ? null : heading}</View>
+          {search ? (
+            <IconButton
+              compact
+              color={COLORS.ink}
+              icon="search"
+              onPress={() => setSearchOpen(true)}
+              accessibilityLabel={t("filters.open_search")}
+            />
+          ) : null}
+          <HeaderFilterButton
+            filters={filters}
+            hideBranch={hideBranchSelector}
+          />
+          {sortActions(iconActions ?? []).map((action) => (
+            <IconButton
+              key={action.key}
+              compact
+              color={COLORS.ink}
+              icon={action.icon}
+              onPress={action.onPress}
+              accessibilityLabel={action.label}
+            />
+          ))}
+          {!hideQuickActions && <QuickActionsMenuButton />}
         </View>
-        {search ? (
-          <IconButton
-            icon="search-outline"
-            onPress={() => setSearchOpen(true)}
-            accessibilityLabel={t("filters.open_search")}
-          />
-        ) : null}
-        <HeaderFilterButton filters={filters} hideBranch={hideBranchSelector} />
-        {sortActions(iconActions ?? []).map((action) => (
-          <IconButton
-            key={action.key}
-            icon={action.icon}
-            onPress={action.onPress}
-            accessibilityLabel={action.label}
-          />
-        ))}
-        {!hideQuickActions && <QuickActionsMenuButton />}
-      </View>
-      {search && searchOpen && !selecting ? (
-        <View className="absolute inset-0 flex-row items-center gap-1 ps-3 pe-1 bg-gray-50">
-          <View className="flex-1">
-            <SearchTextBox
-              searchText={search.value}
-              setSearchText={search.onChange}
-              placeholder={search.placeholder}
-              autoFocus
+        {search && searchOpen && !selecting ? (
+          <View className="absolute inset-0 flex-row items-center gap-1 ps-6 pe-3">
+            <View className="flex-1">
+              <SearchTextBox
+                searchText={search.value}
+                setSearchText={search.onChange}
+                placeholder={search.placeholder}
+                autoFocus
+              />
+            </View>
+            <IconButton
+              icon="close"
+              onPress={closeSearch}
+              accessibilityLabel={t("filters.close_search")}
             />
           </View>
-          <IconButton
-            icon="close"
-            onPress={closeSearch}
-            accessibilityLabel={t("filters.close_search")}
-          />
-        </View>
-      ) : null}
-      {selection?.active ? (
-        <View className="absolute inset-0">
-          <SelectionBar
-            count={selection.count}
-            actions={selection.actions}
-            onClose={selection.onClose}
-            allSelected={selection.allSelected}
-            onToggleAll={selection.onToggleAll}
-            className="flex-1"
-          />
-        </View>
+        ) : null}
+        {selection?.active ? (
+          <View className="absolute inset-0 px-3">
+            <SelectionBar
+              count={selection.count}
+              actions={selection.actions}
+              onClose={selection.onClose}
+              allSelected={selection.allSelected}
+              onToggleAll={selection.onToggleAll}
+              className="flex-1"
+            />
+          </View>
+        ) : null}
+      </View>
+      {showBack && title ? <View className="px-6">{heading}</View> : null}
+      {subtitle ? (
+        <Text className="px-6 text-[15px] text-gray-500" numberOfLines={1}>
+          {subtitle}
+        </Text>
       ) : null}
     </View>
   );

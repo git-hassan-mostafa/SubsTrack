@@ -31,6 +31,8 @@ import { STAT_TONE, StatTile } from "@/src/shared/components/StatTile";
 import { RevenueHeroCard } from "../components/RevenueHeroCard";
 import { QuickActionButtons } from "../components/QuickActionButtons";
 
+const SHOWN_IN_REVENUE: DashboardTileKey[] = ["expenses", "net"];
+
 const TILE_ICON: Record<DashboardTileKey, keyof typeof Ionicons.glyphMap> = {
   active: "people-outline",
   unpaid: "alert-circle-outline",
@@ -72,7 +74,9 @@ export function DashboardScreen() {
   }, [branchFilter, fetchMetrics]);
 
   const isAdmin = user?.role === "admin" || user?.role === "superadmin";
-  const tiles = metrics ? dashboardTiles(metrics, isAdmin) : [];
+  const tiles = (metrics ? dashboardTiles(metrics, isAdmin) : []).filter(
+    (tile) => !SHOWN_IN_REVENUE.includes(tile.key),
+  );
 
   return (
     <Screen>
@@ -93,7 +97,7 @@ export function DashboardScreen() {
           </View>
 
           {error ? (
-            <View className="mx-4 mb-4">
+            <View className="mx-6 mb-4">
               <ErrorBanner message={error} onDismiss={clearError} />
             </View>
           ) : null}
@@ -113,11 +117,11 @@ export function DashboardScreen() {
                 />
               ) : null}
 
-              <SectionLabel className="mx-5 mt-3 mb-2">
+              <SectionLabel className="mx-6 mt-4 mb-3">
                 {t("dashboard.this_month")}
               </SectionLabel>
 
-              <View className="mx-4 gap-3 mb-3">
+              <View className="mx-6 gap-3">
                 {tileRows(tiles).map((row) => (
                   <View key={row[0].key} className="flex-row gap-3">
                     {row.map((tile) => (

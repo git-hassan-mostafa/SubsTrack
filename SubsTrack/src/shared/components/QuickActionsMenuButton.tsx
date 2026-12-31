@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { COLORS } from "@/src/shared/constants";
 import { useUiStore } from "@shared/shared/lib/uiStore";
 import { useAuth } from "@shared/modules/authentication/auth/hooks/useAuth";
 import { quickActionItems } from "@shared/shared/lib/quickActions";
@@ -32,6 +33,8 @@ export function QuickActionsMenuButton() {
   return (
     <>
       <IconButton
+        compact
+        color={COLORS.ink}
         icon="ellipsis-vertical"
         onPress={() => setMenuOpen(true)}
         accessibilityLabel={t("quick_actions.title")}
