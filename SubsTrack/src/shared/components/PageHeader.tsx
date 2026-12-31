@@ -12,6 +12,7 @@ import { HeaderFilterButton } from "./HeaderFilterButton";
 import type { ListFilters } from "./FiltersSheet";
 import { SelectionBar, type SelectionAction } from "./SelectionBar";
 import { QuickActionsMenuButton } from "./QuickActionsMenuButton";
+import { useSwipeLock } from "./pager/PagerContext";
 import { sortActions, type ActionGroup } from "@shared/shared/lib/actionOrder";
 
 export type { SelectionAction } from "./SelectionBar";
@@ -77,6 +78,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   const { t } = useTranslation();
   const selecting = selection?.active ?? false;
+  useSwipeLock(selecting);
   const [searchOpen, setSearchOpen] = useState(!!search?.value);
   const searching = !!search && searchOpen;
 

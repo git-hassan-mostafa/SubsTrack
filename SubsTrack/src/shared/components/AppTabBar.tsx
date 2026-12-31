@@ -1,11 +1,11 @@
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { CommonActions } from "expo-router/react-navigation";
 import { Text } from "@/src/shared/components/Text";
 import { PressableOpacity } from "@/src/shared/components/PressableOpacity";
 import { COLORS } from "@/src/shared/constants";
+import type { SwipeTabBarProps } from "@/src/shared/navigation/SwipeTabs";
 
 type Glyph = ComponentProps<typeof Ionicons>["name"];
 
@@ -18,7 +18,7 @@ export interface AppTab {
 
 export const TAB_BAR_HEIGHT = 68;
 
-interface Props extends BottomTabBarProps {
+interface Props extends SwipeTabBarProps {
   tabs: AppTab[];
 }
 

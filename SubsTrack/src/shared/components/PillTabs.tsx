@@ -1,5 +1,8 @@
-import { ScrollView } from "react-native";
+import { View } from "react-native";
 import { FilterChip } from "@/src/shared/components/FilterChip";
+import { SwipeSafeScrollView } from "@/src/shared/components/pager/SwipeSafeScrollView";
+
+const PILLS_ROW = { gap: 8, alignItems: "center" } as const;
 
 export interface PillTab<T extends string> {
   key: T;
@@ -21,21 +24,21 @@ export function PillTabs<T extends string>({
   className = "",
 }: PillTabsProps<T>) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      className={className}
-      contentContainerStyle={{ gap: 8, alignItems: "center" }}
-    >
-      {tabs.map((tab) => (
-        <FilterChip
-          key={tab.key}
-          label={tab.label}
-          active={tab.key === value}
-          onPress={() => onChange(tab.key)}
-        />
-      ))}
-    </ScrollView>
+    <View className={className}>
+      <SwipeSafeScrollView
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={PILLS_ROW}
+      >
+        {tabs.map((tab) => (
+          <FilterChip
+            key={tab.key}
+            label={tab.label}
+            active={tab.key === value}
+            onPress={() => onChange(tab.key)}
+          />
+        ))}
+      </SwipeSafeScrollView>
+    </View>
   );
 }

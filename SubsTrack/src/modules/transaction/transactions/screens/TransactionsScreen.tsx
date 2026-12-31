@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { GestureDetector } from "react-native-gesture-handler";
+import { useSharedValue } from "react-native-reanimated";
 import { Screen } from "@/src/shared/components/Screen";
 import { useTranslation } from "react-i18next";
 import { ResponsiveContainer } from "@/src/shared/components/ResponsiveContainer";
-import { useSwipeableTabs } from "@/src/shared/hooks/useSwipeableTabs";
+import { PagerStill } from "@/src/shared/components/pager/PagerStill";
+import { SwipePager } from "@/src/shared/components/pager/SwipePager";
 import {
   SegmentedTabs,
   type Segment,
@@ -35,6 +36,7 @@ export function TransactionsScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [tab, setTab] = useState<TransactionsTab>("sales");
+  const position = useSharedValue(0);
   const saleDetail = useSaleDetailSheet();
 
   const isAdmin = user?.role === "admin" || user?.role === "superadmin";
@@ -88,14 +90,8 @@ export function TransactionsScreen() {
       : {},
   );
 
-  const { swipe, tabsProps } = useSwipeableTabs({
-    segments,
-    value: tab,
-    onChange: setTab,
-  });
-
   const header = (tools: PageHeaderTools) => (
-    <>
+    <PagerStill>
       <PageHeader
         title={t("transactions.title")}
         iconActions={exportIconActions}
@@ -103,7 +99,12 @@ export function TransactionsScreen() {
       />
       <ResponsiveContainer>
         <View className="px-6">
-          <SegmentedTabs<TransactionsTab> {...tabsProps} />
+          <SegmentedTabs<TransactionsTab>
+            value={tab}
+            onChange={setTab}
+            segments={segments}
+            position={position}
+          />
         </View>
         {exportError ? (
           <View className="px-4 pb-3">
@@ -111,22 +112,26 @@ export function TransactionsScreen() {
           </View>
         ) : null}
       </ResponsiveContainer>
-    </>
+    </PagerStill>
   );
+
+  const panels: Record<TransactionsTab, () => ReactNode> = {
+    sales: () => <SalesPanel header={header} />,
+    debts: () => (
+      <ToCollectPanel header={header} onOpenSale={saleDetail.openSale} />
+    ),
+    expenses: () => <ExpensesPanel header={header} />,
+  };
 
   return (
     <Screen edges={[]}>
-      <GestureDetector gesture={swipe}>
-        <View className="flex-1">
-          {tab === "sales" ? <SalesPanel header={header} /> : null}
-          {tab === "debts" ? (
-            <ToCollectPanel header={header} onOpenSale={saleDetail.openSale} />
-          ) : null}
-          {tab === "expenses" && isAdmin ? (
-            <ExpensesPanel header={header} />
-          ) : null}
-        </View>
-      </GestureDetector>
+      <SwipePager
+        pages={segments.map((seg) => seg.key)}
+        index={segments.findIndex((seg) => seg.key === tab)}
+        onIndexChange={(at) => setTab(segments[at].key)}
+        renderPage={(key) => panels[key as TransactionsTab]()}
+        position={position}
+      />
 
       {saleDetail.sheet}
       {exportSheet}

@@ -1,4 +1,3 @@
-import { Tabs } from "expo-router/js-tabs";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@shared/modules/authentication/auth/hooks/useAuth";
 import {
@@ -6,6 +5,7 @@ import {
   type PageKey,
 } from "@shared/modules/authentication/auth/utils/pageAccess";
 import { AppTabBar, type AppTab } from "@/src/shared/components/AppTabBar";
+import { SwipeTabs } from "@/src/shared/navigation/SwipeTabs";
 
 interface TabConfig {
   name: string;
@@ -37,21 +37,18 @@ export default function TabsLayout() {
   }));
 
   return (
-    <Tabs
+    <SwipeTabs
       backBehavior="history"
-      screenOptions={{ headerShown: false }}
+      visibleTabs={visibleTabs.map((tab) => tab.name)}
       tabBar={(props) => <AppTabBar {...props} tabs={visibleTabs} />}
     >
       {TABS.map((tab) => (
-        <Tabs.Screen
+        <SwipeTabs.Screen
           key={tab.name}
           name={tab.name}
-          options={{
-            title: t(tab.titleKey),
-            href: isVisible(tab) ? undefined : null,
-          }}
+          options={{ title: t(tab.titleKey) }}
         />
       ))}
-    </Tabs>
+    </SwipeTabs>
   );
 }
